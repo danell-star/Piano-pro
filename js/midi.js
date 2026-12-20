@@ -56,7 +56,7 @@ var Midi = (function () {
     return { format: format, ppq: division, tracks: tracks };
   }
 
-  var NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  var NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B', 'H'];   // Swedish: B is B-flat, H is B natural
   function noteName(n, oct) { return NAMES[n % 12] + (oct ? (Math.floor(n / 12) - 1) : ''); }
   function isBlack(n) { return [1, 3, 6, 8, 10].indexOf(n % 12) >= 0; }
 
@@ -156,8 +156,8 @@ var Midi = (function () {
       var src = hands[0], right = [], left = [];
       src.notes.forEach(function (nt) { (nt.n >= 60 ? right : left).push(nt); });
       if (right.length && left.length) {
-        var lp = { id: parts.length, key: src.key + ':L', track: src.track, ch: src.ch, name: (src.name || 'Piano') + ' (left hand)', prog: src.prog, drum: false, notes: left, inst: src.inst, role: 'L' };
-        src.notes = right; src.role = 'R'; src.name = (src.name || 'Piano') + ' (right hand)';
+        var lp = { id: parts.length, key: src.key + ':L', track: src.track, ch: src.ch, name: (src.name || 'Piano') + ' (vänster hand)', prog: src.prog, drum: false, notes: left, inst: src.inst, role: 'L' };
+        src.notes = right; src.role = 'R'; src.name = (src.name || 'Piano') + ' (höger hand)';
         left.forEach(function (nt) { nt.part = lp; });
         parts.push(lp);
       }
@@ -165,7 +165,7 @@ var Midi = (function () {
     if (meta.backing) parts.forEach(function (p) { if (p.role === 'L' || p.role === 'B') p.backInst = meta.backing; });
     parts.forEach(function (p) {
       if (!p.backInst) p.backInst = p.inst;
-      if (!p.name) p.name = p.drum ? 'Drums' : (p.role === 'R' ? 'Right hand' : p.role === 'L' ? 'Left hand' : 'Part ' + (p.id + 1));
+      if (!p.name) p.name = p.drum ? 'Trummor' : (p.role === 'R' ? 'Höger hand' : p.role === 'L' ? 'Vänster hand' : 'Stämma ' + (p.id + 1));
     });
 
     // Duration

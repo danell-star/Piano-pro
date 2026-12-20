@@ -8,13 +8,24 @@
     miss: '#5b524a', ivory: '#f6f1e6', lacquer: '#14110d', wrong: '#8f857a'
   };
   var STEPS = [
-    { n: 'Listen', d: 'Hear the piece at full speed and watch where the notes land.', set: { hands: 'N', rate: 1, wait: false, loop: false, guide: false, speedUp: false } },
-    { n: 'Right hand', d: 'Wait mode at 60%: the music holds until you press the right keys.', set: { hands: 'R', rate: 0.6, wait: true, loop: false, speedUp: false } },
-    { n: 'Left hand', d: 'The same for the left hand, with the right hand playing along.', set: { hands: 'L', rate: 0.6, wait: true, loop: false, speedUp: false } },
-    { n: 'Hands together', d: 'Both hands, still in wait mode. Accuracy first, speed later.', set: { hands: 'B', rate: 0.6, wait: true, loop: false, speedUp: false } },
-    { n: 'Up to tempo', d: 'Both hands in time, looping 4 bars. Each loop at 90% or better adds 5% speed.', set: { hands: 'B', rate: 0.7, wait: false, loop: true, speedUp: true } }
+    { n: 'Lyssna', d: 'Lyssna på stycket i fullt tempo och se var tonerna landar.', set: { hands: 'N', rate: 1, wait: false, loop: false, guide: false, speedUp: false } },
+    { n: 'Höger hand', d: 'Vänteläge i 60 %: musiken väntar tills du trycker på rätt tangenter.', set: { hands: 'R', rate: 0.6, wait: true, loop: false, speedUp: false } },
+    { n: 'Vänster hand', d: 'Samma sak för vänster hand, medan höger hand spelar med.', set: { hands: 'L', rate: 0.6, wait: true, loop: false, speedUp: false } },
+    { n: 'Båda händerna', d: 'Båda händerna, fortfarande i vänteläge. Först rätt, sedan snabbt.', set: { hands: 'B', rate: 0.6, wait: true, loop: false, speedUp: false } },
+    { n: 'Upp i tempo', d: 'Båda händerna i takt, med en loop på 4 takter. Varje varv med minst 90 % rätt höjer tempot 5 %.', set: { hands: 'B', rate: 0.7, wait: false, loop: true, speedUp: true } }
   ];
-  var LEVELS = ['', 'Beginner', 'Intermediate', 'Advanced'];
+  var LEVELS = ['', 'Nybörjare', 'Medel', 'Avancerad'];
+  // Swedish display names for instruments, keys and source credits
+  var INST = { piano: 'piano', organ: 'orgel', guitar: 'gitarr', bass: 'bas', strings: 'stråkar', lead: 'blås/lead', drums: 'trummor' };
+  function svInst(x) { return INST[x] || x; }
+  var WITH = { 'voice': 'sång', 'violin': 'fiol', 'viola': 'altfiol', "'cello": 'cello', 'cello': 'cello', 'flute': 'flöjt', 'clarinet': 'klarinett', 'trumpet': 'trumpet', 'horn': 'valthorn', 'oboe': 'oboe', 'bassoon': 'fagott', 'choir': 'kör', 'orchestra': 'orkester', 'percussion': 'slagverk', 'orgue': 'orgel', 'organ': 'orgel', 'guitar': 'gitarr', 'bass': 'bas', 'baritone': 'baryton', 'strings': 'stråkar', 'drums': 'trummor', 'lead': 'blås/lead', 'or': 'eller', 'recorder': 'blockflöjt', 'harp': 'harpa', 'saxophone': 'saxofon', 'trombone': 'trombon' };
+  function svWith(t) {
+    var out = String(t || '').replace(/'?[A-Za-z]+/g, function (w) { var v = WITH[w.toLowerCase()]; return v ? v : w; });
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  var KEYSV = { 'C': 'C', 'C♯': 'Ciss', 'D♭': 'Dess', 'D': 'D', 'D♯': 'Diss', 'E♭': 'Ess', 'E': 'E', 'F': 'F', 'F♯': 'Fiss', 'G♭': 'Gess', 'G': 'G', 'G♯': 'Giss', 'A♭': 'Ass', 'A': 'A', 'A♯': 'Aiss', 'B♭': 'B', 'B': 'H', 'C♭': 'Cess' };
+  function svKey(k) { var m = /^([A-G][♯♭]?) (major|minor)$/.exec(k || ''); return m ? (KEYSV[m[1]] || m[1]) + (m[2] === 'major' ? '-dur' : '-moll') : (k || ''); }
+  function svCredit(c) { return String(c || '').replace(/^Typeset by /, 'Notsatt av '); }
 
   // ---------- storage ----------
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -65,7 +76,7 @@
   function b64ToBuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   function bufToB64(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
 
-  var CHIPS = [['all', 'All songs'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced'], ['carols', 'Christmas carols'], ['band', 'With backing band'], ['catalog', 'Mutopia catalogue'], ['mine', 'My files']];
+  var CHIPS = [['all', 'Alla låtar'], ['1', 'Nybörjare'], ['2', 'Medel'], ['3', 'Avancerad'], ['carols', 'Julsånger'], ['band', 'Med kompband'], ['catalog', 'Mutopia-katalogen'], ['mine', 'Mina filer']];
   function renderChips() {
     $('chips').innerHTML = CHIPS.map(function (c) { return '<button class="chip" data-f="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + (c[0] === 'catalog' && CAT ? ' <small>' + CAT.length + '</small>' : '') + '</button>'; }).join('');
   }
@@ -75,15 +86,18 @@
     if (!catP) catP = fetch('songs/catalog.json').then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (c) {
       var have = {}; LIB.forEach(function (e) { if (e.url) have[e.url] = 1; });
       c = c.filter(function (e) { return !have[e.url]; }); // pieces already in the built-in library
-      c.forEach(function (e) { e._t = norm(e.title + ' ' + (e.sub || '')); e._c = norm(e.composer); e._x = norm([e.style, e.with, e.key, e.year].join(' ')); });
+      c.forEach(function (e) { e._t = norm(e.title + ' ' + (e.sub || '')); e._c = norm(e.composer); e._x = norm([e.style, STYLE_SV[e.style] || '', e.with, svWith(e.with), e.key, svKey(e.key), e.year].join(' ')); });
       CAT = c; renderChips(); return c;
     });
     return catP;
   }
+  // Swedish search words for catalogue styles and library categories
+  var STYLE_SV = { Classical: 'klassisk wienklassisk', Romantic: 'romantik romantisk', Romantique: 'romantik romantisk', Baroque: 'barock', Jazz: 'jazz ragtime', Folk: 'folkmusik folkvisa', Hymn: 'psalm koral', Song: 'sång visa', 'strophic with chorus': 'sång visa', March: 'marsch', Technique: 'teknik etyd övning', Modern: 'modern', 'Avant-garde': 'avantgarde modern', Renaissance: 'renässans', 'Popular / Dance': 'populär dans' };
+  var CAT_SV = { classical: 'klassisk', carols: 'jul julsång julsånger', folk: 'folkmusik folkvisa', mine: 'mina filer' };
   function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9#]+/g, ' ').trim(); }
   function score(e, words) {
     // Every word must match somewhere; title matches rank above composer, composer above the rest.
-    var t = e._t || (e._t = norm(e.title + ' ' + (e.sub || ''))), c = e._c || (e._c = norm(e.composer)), x = e._x || (e._x = norm([e.style, e.with, e.cat].join(' '))), sc = 0;
+    var t = e._t || (e._t = norm(e.title + ' ' + (e.alt || '') + ' ' + (e.sub || ''))), c = e._c || (e._c = norm(e.composer)), x = e._x || (e._x = norm([e.style, e.with, svWith(e.with), e.cat, CAT_SV[e.cat] || '', svKey(e.key)].join(' '))), sc = 0;
     for (var i = 0; i < words.length; i++) {
       var w = words[i], re = new RegExp('(^| )' + w.replace(/[#]/g, '\\$&'));
       if (re.test(t)) sc += 6; else if (t.indexOf(w) >= 0) sc += 3;
@@ -100,7 +114,7 @@
       .sort(function (a, b) { return b[1] - a[1] || (a[0].level || 9) - (b[0].level || 9) || (a[0].title < b[0].title ? -1 : 1); }).map(function (r) { return r[0]; });
   }
   function levelOk(e) { return !/^[123]$/.test(filter) || String(e.level) === filter; }
-  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }), recent, CAT || [], BM ? BM.items : []); }
+  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Din MIDI-fil', level: 0, cat: 'mine', data: f.data, sub: '' }; }), recent, CAT || [], BM ? BM.items : []); }
   function rememberRecent(e) {
     if (e.cat !== 'catalog' && e.cat !== 'bitmidi') return;
     var keep = {}; Object.keys(e).forEach(function (k) { if (k[0] !== '_' && k !== 'state') keep[k] = e[k]; });
@@ -122,41 +136,41 @@
       return String(e.level) === filter;
     });
     var groups = [
-      ['Classical piano', 'Both hands written out, from public-domain scores. Right hand in coral, left hand in blue.', function (e) { return e.cat === 'classical'; }],
-      ['Christmas carols', 'Melody for your right hand, chords for your left, with a backing band to play along.', function (e) { return e.cat === 'carols'; }],
-      ['Folk tunes', 'Reels and jigs with a chord backing and a drum groove.', function (e) { return e.cat === 'folk'; }],
-      ['My files', 'MIDI files you opened. They stay in this browser.', function (e) { return e.cat === 'mine'; }]
+      ['Klassiskt piano', 'Båda händerna utskrivna, från upphovsrättsfria partitur. Höger hand i korall, vänster hand i blått.', function (e) { return e.cat === 'classical'; }],
+      ['Julsånger', 'Melodin i höger hand, ackorden i vänster, med ett kompband som spelar med.', function (e) { return e.cat === 'carols'; }],
+      ['Folkmusik', 'Reels och jiggar med ackordkomp och trummor.', function (e) { return e.cat === 'folk'; }],
+      ['Mina filer', 'MIDI-filer du har öppnat. De sparas i den här webbläsaren.', function (e) { return e.cat === 'mine'; }]
     ];
     var rec = filter === 'all' || /^[123]$/.test(filter) ? recent.filter(levelOk) : [];
-    var html = (rec.length ? section('Recently opened from search', '', rec) : '') + groups.map(function (g) {
+    var html = (rec.length ? section('Senast öppnade från sökningen', '', rec) : '') + groups.map(function (g) {
       var items = list.filter(g[2]);
-      if (!items.length && !(g[0] === 'My files' && filter === 'mine')) return '';
-      if (!items.length) return '<section class="sec"><h2>' + g[0] + '</h2><p>' + g[1] + '</p><div class="empty">Open a .mid file from Files, iCloud Drive or your downloads. The app finds the piano part and splits it into hands.</div></section>';
+      if (!items.length && !(g[0] === 'Mina filer' && filter === 'mine')) return '';
+      if (!items.length) return '<section class="sec"><h2>' + g[0] + '</h2><p>' + g[1] + '</p><div class="empty">Öppna en .mid-fil från Filer, iCloud Drive eller dina nedladdningar. Appen hittar pianostämman och delar upp den på händerna.</div></section>';
       return section(g[0], g[1], items);
     }).join('');
     $('songs').innerHTML = html;
     thumbs(list.concat(rec));
   }
   function renderSearch(q) {
-    var own = LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }));
+    var own = LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Din MIDI-fil', level: 0, cat: 'mine', data: f.data, sub: '' }; }));
     var mine = q ? search(own, q).filter(levelOk) : [];
     var head = '';
     if (!CAT) {
-      $('songs').innerHTML = (mine.length ? section('In your library', '', mine) : '') + '<section class="sec"><h2>Mutopia catalogue</h2><p class="empty">Loading the catalogue…</p></section>';
+      $('songs').innerHTML = (mine.length ? section('I ditt bibliotek', '', mine) : '') + '<section class="sec"><h2>Mutopia-katalogen</h2><p class="empty">Laddar katalogen…</p></section>';
       thumbs(mine);
       loadCatalog().then(function () { if (query.trim() === q || (!q && filter === 'catalog')) renderLib(); }).catch(function () {
-        $('songs').innerHTML = (mine.length ? section('In your library', '', mine) : '') + '<p class="empty">The catalogue could not load. Check your connection and try again.</p>';
+        $('songs').innerHTML = (mine.length ? section('I ditt bibliotek', '', mine) : '') + '<p class="empty">Katalogen gick inte att ladda. Kontrollera anslutningen och försök igen.</p>';
       });
       return;
     }
     var hits = search(CAT, q).filter(levelOk);
     if (!q) hits.sort(function (a, b) { return (a.composer < b.composer ? -1 : a.composer > b.composer ? 1 : 0) || (a.title < b.title ? -1 : 1); });
-    var more = hits.length > shown ? '<button class="more" id="moreBtn">Show ' + Math.min(60, hits.length - shown) + ' more of ' + (hits.length - shown) + '</button>' : '';
-    var sub = (q ? hits.length + ' piece' + (hits.length === 1 ? '' : 's') + ' with a piano part match “' + esc(q) + '”. ' : CAT.length + ' free pieces with a piano part, from the Mutopia Project. ') +
-      'The app takes the piano part and splits it into hands. Levels are estimated from note speed and chords.';
-    var html = (mine.length ? section('In your library', '', mine) : '') +
-      (hits.length ? section('Mutopia catalogue', sub, hits.slice(0, shown), more) : mine.length ? '' :
-        '<section class="sec"><h2>Mutopia catalogue</h2><p class="empty">No piece matches “' + esc(q) + '”' + (/^[123]$/.test(filter) ? ' at this level' : '') + '. Try a composer’s surname, a title word such as “sonatina” or “waltz”, or an instrument such as “violin”.</p></section>');
+    var more = hits.length > shown ? '<button class="more" id="moreBtn">Visa ' + Math.min(60, hits.length - shown) + ' till (' + (hits.length - shown) + ' kvar)</button>' : '';
+    var sub = (q ? hits.length + (hits.length === 1 ? ' stycke' : ' stycken') + ' med pianostämma matchar ”' + esc(q) + '”. ' : CAT.length + ' fria stycken med pianostämma från Mutopia Project. ') +
+      'Appen tar pianostämman och delar upp den på händerna. Nivåerna är uppskattade utifrån hur tätt tonerna kommer och hur mycket ackord det är.';
+    var html = (mine.length ? section('I ditt bibliotek', '', mine) : '') +
+      (hits.length ? section('Mutopia-katalogen', sub, hits.slice(0, shown), more) : mine.length ? '' :
+        '<section class="sec"><h2>Mutopia-katalogen</h2><p class="empty">Inget stycke matchar ”' + esc(q) + '”' + (/^[123]$/.test(filter) ? ' på den här nivån' : '') + '. Prova en kompositörs efternamn, ett ord ur titeln som ”sonatina” eller ”waltz” (titlarna står på originalspråket), eller ett instrument som ”fiol”.</p></section>');
     $('songs').innerHTML = html + (q ? bmSection() : '');
     thumbs(mine.concat(hits.slice(0, shown), q ? bmVisible() : []));
   }
@@ -182,13 +196,13 @@
       b.page++; b.pages = res.pageTotal || 0; b.total = res.total || 0; b.busy = false;
       (res.results || []).forEach(function (r) {
         if (!r.id || !r.downloadUrl) return;
-        var e = { id: 'bm' + r.id, title: bmName(r.name), composer: 'BitMidi', sub: '', cat: 'bitmidi', level: 0, src: BITMIDI + r.downloadUrl, url: BITMIDI + (r.url || ''), credit: 'Uploaded to BitMidi by its users', license: 'rights belong to the owners', state: 'wait' };
+        var e = { id: 'bm' + r.id, title: bmName(r.name), composer: 'BitMidi', sub: '', cat: 'bitmidi', level: 0, src: BITMIDI + r.downloadUrl, url: BITMIDI + (r.url || ''), credit: 'Uppladdad till BitMidi av användarna', license: 'rättigheterna tillhör ägarna', state: 'wait' };
         b.items.push(e); b.queue.push(e);
       });
       bmPump(); bmRender();
     }).catch(function (err) {
       if (BM !== b) return;
-      b.busy = false; b.err = navigator.onLine === false ? 'You are offline.' : 'BitMidi could not be reached (' + err.message + ').'; bmRender();
+      b.busy = false; b.err = navigator.onLine === false ? 'Du är offline.' : 'BitMidi gick inte att nå (' + err.message + ').'; bmRender();
     });
   }
   function bmPump() {
@@ -199,8 +213,8 @@
         var info = Midi.pianoInfo(s);
         e.state = info.piano ? 'piano' : 'nopiano';
         e.dur = s.duration; e.sig = s.sig;
-        e.with = info.piano ? (info.insts.length ? info.insts.slice(0, 3).map(function (x) { return x[0].toUpperCase() + x.slice(1); }).join(', ') + (info.insts.length > 3 ? '…' : '') : '') : '';
-        e.sub = info.piano ? (info.others ? 'Piano + ' + info.others + ' other part' + (info.others > 1 ? 's' : '') : 'Piano solo') : 'No piano part: you learn the melody';
+        e.with = info.piano ? (info.insts.length ? info.insts.slice(0, 3).map(function (x) { x = svInst(x); return x[0].toUpperCase() + x.slice(1); }).join(', ') + (info.insts.length > 3 ? '…' : '') : '') : '';
+        e.sub = info.piano ? (info.others ? 'Piano + ' + info.others + (info.others > 1 ? ' andra stämmor' : ' annan stämma') : 'Bara piano') : 'Ingen pianostämma: du lär dig melodin';
         e.level = estLevel(s);
       }).catch(function () { e.state = 'bad'; delete cache[e.id]; }).then(function () {
         b.running--; if (BM === b) { bmPump(); bmRender(); }
@@ -220,19 +234,19 @@
   }
   function bmSection() {
     var b = BM, q = query.trim();
-    var head = '<section class="sec" id="bmSec"><h2>From BitMidi</h2><p>MIDI files uploaded by BitMidi users, including pop, film and game music. The app downloads each hit and keeps the ones with a real piano part. The files belong to their rights holders; use them for your own practice.</p>';
+    var head = '<section class="sec" id="bmSec"><h2>Från BitMidi</h2><p>MIDI-filer som BitMidis användare har laddat upp, bland annat pop-, film- och spelmusik. Appen laddar ner varje träff och behåller dem som har en riktig pianostämma. Filerna tillhör sina rättighetsinnehavare; använd dem för din egen övning.</p>';
     if (q.length < 2) return '';
-    if (!b || b.q !== q) return head + '<p class="empty">Searching BitMidi…</p></section>';
+    if (!b || b.q !== q) return head + '<p class="empty">Söker på BitMidi…</p></section>';
     var vis = bmVisible(), done = b.items.filter(function (e) { return e.state !== 'wait'; }).length;
     var withPiano = b.items.filter(function (e) { return e.state === 'piano'; }).length;
     var checking = done < b.items.length;
-    var status = b.items.length ? 'Checked ' + done + ' of ' + b.items.length + (b.total > b.items.length ? ' (' + b.total + ' hits in all)' : '') + ' · ' + withPiano + ' with a piano part' + (checking ? '…' : '.') : '';
+    var status = b.items.length ? 'Kontrollerat ' + done + ' av ' + b.items.length + (b.total > b.items.length ? ' (' + b.total + ' träffar totalt)' : '') + ' · ' + withPiano + ' med pianostämma' + (checking ? '…' : '.') : '';
     var body = vis.length ? '<div class="grid">' + vis.map(card).join('') + '</div>' :
-      b.err ? '' : !checking && !b.busy ? '<p class="empty">' + (b.items.length ? 'None of these files has a piano part' + (/^[123]$/.test(filter) ? ' at this level' : '') + '.' : 'BitMidi has no file matching “' + esc(q) + '”.') + '</p>' : '';
+      b.err ? '' : !checking && !b.busy ? '<p class="empty">' + (b.items.length ? 'Ingen av filerna har en pianostämma' + (/^[123]$/.test(filter) ? ' på den här nivån' : '') + '.' : 'BitMidi har ingen fil som matchar ”' + esc(q) + '”.') + '</p>' : '';
     var more = '';
-    if (!b.err && !checking && !b.busy && b.page + 1 < b.pages) more += '<button class="more" data-bm="more">Search more files on BitMidi</button>';
-    if (b.items.some(function (e) { return e.state === 'nopiano'; })) more += '<button class="more" data-bm="all">' + (b.all ? 'Hide files without a piano part' : 'Also show files without a piano part (learn the melody)') + '</button>';
-    return head + (status ? '<p class="bmst" aria-live="polite">' + status + '</p>' : '') + (b.err ? '<p class="empty">' + esc(b.err) + ' <button class="lnk" data-bm="retry">Try again</button></p>' : '') + body + (b.busy ? '<p class="bmst">Loading…</p>' : '') + '<div class="mrow">' + more + '</div></section>';
+    if (!b.err && !checking && !b.busy && b.page + 1 < b.pages) more += '<button class="more" data-bm="more">Sök fler filer på BitMidi</button>';
+    if (b.items.some(function (e) { return e.state === 'nopiano'; })) more += '<button class="more" data-bm="all">' + (b.all ? 'Dölj filer utan pianostämma' : 'Visa även filer utan pianostämma (lär dig melodin)') + '</button>';
+    return head + (status ? '<p class="bmst" aria-live="polite">' + status + '</p>' : '') + (b.err ? '<p class="empty">' + esc(b.err) + ' <button class="lnk" data-bm="retry">Försök igen</button></p>' : '') + body + (b.busy ? '<p class="bmst">Laddar…</p>' : '') + '<div class="mrow">' + more + '</div></section>';
   }
   function bmRender() {
     var sec = document.getElementById('bmSec'); if (!sec) return;
@@ -316,7 +330,7 @@
       resize();
       if (!opts.keep) showIntro();
     }).catch(function (err) {
-      toast('Could not read this MIDI file');
+      toast('Kunde inte läsa MIDI-filen');
       closePlayer();
     });
   }
@@ -356,15 +370,15 @@
     var hasR = song && song.parts.some(function (p) { return p.role === 'R'; });
     return STEPS.map(function (s, i) {
       var c = Object.assign({}, s, { i: i });
-      if (i === 2 && entry && (entry.cat === 'carols' || entry.cat === 'folk')) c.d = 'Play the chords with your left hand while the melody plays.';
+      if (i === 2 && entry && (entry.cat === 'carols' || entry.cat === 'folk')) c.d = 'Spela ackorden med vänster hand medan melodin spelas.';
       if (learnMode() === 'melody') {
-        if (i === 1) { c.n = 'Melody'; c.d = 'Wait mode at 60%: play the tune with your right hand while the band holds for you.'; }
-        if (i === 2) c.d = 'The piano’s left hand, with the melody playing along.';
-        if (i === 3) c.n = 'Melody and left hand';
+        if (i === 1) { c.n = 'Melodi'; c.d = 'Vänteläge i 60 %: spela melodin med höger hand medan kompet väntar på dig.'; }
+        if (i === 2) c.d = 'Pianots vänsterhand, medan melodin spelar med.';
+        if (i === 3) c.n = 'Melodi och vänster hand';
       }
       if ((i === 2 || i === 3) && !hasL) c.skip = true;
       if (i === 1 && !hasR) c.skip = true;
-      if (i === 4 && !(hasL && hasR)) { c.set = Object.assign({}, s.set, { hands: hasL ? 'L' : 'R' }); c.d = 'In time, looping 4 bars. Each loop at 90% or better adds 5% speed.'; }
+      if (i === 4 && !(hasL && hasR)) { c.set = Object.assign({}, s.set, { hands: hasL ? 'L' : 'R' }); c.d = 'I takt, med en loop på 4 takter. Varje varv med minst 90 % rätt höjer tempot 5 %.'; }
       return c;
     }).filter(function (s) { return !s.skip; });
   }
@@ -375,19 +389,19 @@
     $('iSub').textContent = [e.composer, e.sub].filter(Boolean).join(' · ');
     var nR = 0, nL = 0;
     s.parts.forEach(function (p) { if (p.role === 'R') nR += p.notes.length; if (p.role === 'L') nL += p.notes.length; });
-    var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' || e.cat === 'bitmidi' ? ' (estimated)' : '') : '', e.with ? 'Plays along: ' + e.with : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
+    var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' || e.cat === 'bitmidi' ? ' (uppskattad)' : '') : '', e.with ? 'Spelar med: ' + svWith(e.with) : '', svKey(e.key || s.key), s.sig + '-takt', fmtTime(s.duration), (s.bars.length - 1) + ' takter', nR ? nR + ' toner i höger hand' : '', nL ? nL + ' toner i vänster hand' : ''].filter(Boolean);
     $('iFacts').innerHTML = facts.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('');
     var mode = learnMode();
     $('iLearn').hidden = !song.melody;
-    if (song.melody) $('iLearn').innerHTML = '<span class="lbl">Learn</span><div class="seg two" role="group" aria-label="What you learn"><button data-l="piano" aria-pressed="' + (mode === 'piano') + '">Piano part</button><button data-l="melody" aria-pressed="' + (mode === 'melody') + '">' + (melodyLabel() ? 'Melody (' + esc(melodyLabel()) + ')' : 'Melody') + '</button></div>' +
-      '<p class="hint">' + (mode === 'melody' ? 'You play the melody' + (melodyLabel() ? ' (' + esc(melodyLabel()) + ')' : '') + ' on the piano; the rest of the arrangement plays along.' : 'Want the tune instead? Choose Melody to play it on the piano.') + '</p>';
+    if (song.melody) $('iLearn').innerHTML = '<span class="lbl">Lär dig</span><div class="seg two" role="group" aria-label="Vad du lär dig"><button data-l="piano" aria-pressed="' + (mode === 'piano') + '">Pianostämman</button><button data-l="melody" aria-pressed="' + (mode === 'melody') + '">' + (melodyLabel() ? 'Melodin (' + esc(melodyLabel()) + ')' : 'Melodin') + '</button></div>' +
+      '<p class="hint">' + (mode === 'melody' ? 'Du spelar melodin' + (melodyLabel() ? ' (' + esc(melodyLabel()) + ')' : '') + ' på piano; resten av arrangemanget spelar med.' : 'Vill du hellre spela melodin? Välj Melodin så spelar du den på piano.') + '</p>';
     var pr = progress[e.id] || {};
     $('iSteps').innerHTML = stepsFor().map(function (st, k) {
       var sc = pr['s' + st.i];
-      var scTxt = st.i === 0 ? (sc != null ? '<span class="sc done">Done</span>' : '') : (sc != null ? '<span class="sc' + (sc >= 85 ? ' done' : '') + '">Best ' + sc + '%</span>' : '');
+      var scTxt = st.i === 0 ? (sc != null ? '<span class="sc done">Klar</span>' : '') : (sc != null ? '<span class="sc' + (sc >= 85 ? ' done' : '') + '">Bäst ' + sc + ' %</span>' : '');
       return '<li><button class="step" data-step="' + st.i + '"><span class="n">' + (k + 1) + '</span><span><b>' + st.n + '</b><span>' + st.d + '</span></span>' + scTxt + '</button></li>';
     }).join('');
-    $('iCredit').innerHTML = e.url ? esc(e.credit) + ' · ' + esc(e.license) + ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Source</a>' : 'Opened from your device.';
+    $('iCredit').innerHTML = e.url ? esc(svCredit(e.credit)) + ' · ' + esc(e.license) + ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Källa</a>' : 'Öppnad från din enhet.';
     $('intro').hidden = false;
   }
   function applyStep(i) {
@@ -554,8 +568,8 @@
   function loopEnd() {
     var acc = accuracy();
     if (learning() && acc != null) {
-      if (S.speedUp && acc >= 90 && S.rate < 1) { S.rate = Math.min(1, Math.round((S.rate + 0.05) * 100) / 100); syncUI(); saveSettings(); toast('Loop ' + acc + '%: tempo up to ' + Math.round(S.rate * 100) + '%'); }
-      else toast('Loop ' + acc + '%' + (S.speedUp && acc < 90 ? ': 90% speeds it up' : ''));
+      if (S.speedUp && acc >= 90 && S.rate < 1) { S.rate = Math.min(1, Math.round((S.rate + 0.05) * 100) / 100); syncUI(); saveSettings(); toast('Varv ' + acc + ' %: tempot höjs till ' + Math.round(S.rate * 100) + ' %'); }
+      else toast('Varv ' + acc + ' %' + (S.speedUp && acc < 90 ? ': med 90 % höjs tempot' : ''));
       record(acc);
     }
     seek(S.loopA);
@@ -566,11 +580,11 @@
     P.t = song.duration;
     if (learning()) record(acc); else if (step === 0) record(100);
     var s = P.stats;
-    $('rTitle').textContent = !learning() ? 'That was the whole piece' : acc == null ? 'Finished' : acc >= 90 ? 'Well played' : acc >= 70 ? 'Nearly there' : 'Keep practising';
-    $('rScore').textContent = learning() && acc != null ? acc + '%' : '';
-    $('rStats').innerHTML = learning() ? [['Right notes', s.hit], ['Missed', s.miss], ['Wrong keys', s.wrong]].map(function (x) { return '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') : '';
+    $('rTitle').textContent = !learning() ? 'Det var hela stycket' : acc == null ? 'Klart' : acc >= 90 ? 'Bra spelat' : acc >= 70 ? 'Nästan där' : 'Fortsätt öva';
+    $('rScore').textContent = learning() && acc != null ? acc + ' %' : '';
+    $('rStats').innerHTML = learning() ? [['Rätt toner', s.hit], ['Missade', s.miss], ['Fel tangenter', s.wrong]].map(function (x) { return '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') : '';
     $('rStats').hidden = !learning();
-    $('rTip').textContent = !learning() ? 'Now try it yourself, one hand at a time.' : acc >= 90 ? 'Ready for the next step, or try a faster tempo.' : 'Loop the bars that went wrong: tap Loop and drag the handles on the timeline.';
+    $('rTip').textContent = !learning() ? 'Prova nu själv, en hand i taget.' : acc >= 90 ? 'Redo för nästa steg, eller prova ett snabbare tempo.' : 'Loopa takterna som gick fel: tryck på Loopa och dra i handtagen på tidslinjen.';
     var nx = nextStep();
     $('rNext').hidden = nx == null;
     $('result').hidden = false;
@@ -636,9 +650,9 @@
       var r = judge(n, MIC_LAT);
       P.pressed.set(n, r);
       setTimeout(function () { if (P.pressed.get(n) === r) P.pressed.delete(n); }, 280);
-      $('hHeard').textContent = 'Heard ' + Midi.noteName(n, true); heardT = performance.now();
+      $('hHeard').textContent = 'Hörde ' + Midi.noteName(n, true); heardT = performance.now();
     });
-    if (performance.now() - heardT > 1500) $('hHeard').textContent = cands.length ? 'Listening for ' + cands.map(function (n) { return Midi.noteName(n, true); }).join(' + ') : 'Listening';
+    if (performance.now() - heardT > 1500) $('hHeard').textContent = cands.length ? 'Lyssnar efter ' + cands.map(function (n) { return Midi.noteName(n, true); }).join(' + ') : 'Lyssnar';
     $('micLvl').style.width = Math.min(100, Math.round(Math.sqrt(Listen.level) * 220)) + '%';
   }
   function setMic(on) {
@@ -647,15 +661,15 @@
     Sound.unlock();
     Listen.sens = S.micSens / 100;
     Listen.start(Sound.ctx).then(function () {
-      syncMic(); toast('Listening to your piano. Play the notes as they land.');
+      syncMic(); toast('Lyssnar på ditt piano. Spela tonerna när de landar.');
     }).catch(function (err) {
       var name = (err && err.name) || 'Error', inFrame = window.self !== window.top, msg;
-      if (inFrame) msg = 'The microphone is blocked inside Claude\'s viewer. Open Fallboard from its own web address to use your real piano.';
-      else if (name === 'NotAllowedError' || name === 'SecurityError') msg = 'Microphone access was refused. On iPad and iPhone: Settings, Apps, Safari, Microphone, set to Ask or Allow, then reload the page and try again.';
-      else if (name === 'NoMediaDevices') msg = 'This browser gives no access to the microphone here. Open the page in Safari over https.';
-      else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = 'No microphone was found (' + name + ').';
-      else if (name === 'NotReadableError' || name === 'AbortError' || name === 'InvalidStateError') msg = 'The microphone is busy or could not start (' + name + '). End calls or apps that record, then try again.';
-      else msg = 'The microphone could not start: ' + name + (err && err.message ? ': ' + err.message : '') + '.';
+      if (inFrame) msg = 'Mikrofonen är blockerad i Claudes förhandsvisning. Öppna Fallboard från sin egen webbadress för att använda ditt riktiga piano.';
+      else if (name === 'NotAllowedError' || name === 'SecurityError') msg = 'Åtkomst till mikrofonen nekades. På iPad och iPhone: Inställningar, Appar, Safari, Mikrofon, välj Fråga eller Tillåt, ladda sedan om sidan och försök igen.';
+      else if (name === 'NoMediaDevices') msg = 'Den här webbläsaren ger ingen åtkomst till mikrofonen här. Öppna sidan i Safari via https.';
+      else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = 'Ingen mikrofon hittades (' + name + ').';
+      else if (name === 'NotReadableError' || name === 'AbortError' || name === 'InvalidStateError') msg = 'Mikrofonen är upptagen eller kunde inte starta (' + name + '). Avsluta samtal och appar som spelar in, och försök igen.';
+      else msg = 'Mikrofonen kunde inte starta: ' + name + (err && err.message ? ': ' + err.message : '') + '.';
       $('micNote').textContent = msg; toast(msg); syncMic();
     });
   }
@@ -854,7 +868,7 @@
     if (P.holding && g) {
       var names = [];
       g.notes.forEach(function (n) { if (g.need.has(n.n)) names.push(Midi.noteName(n.n, true)); });
-      pr.textContent = 'Play ' + names.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' + ');
+      pr.textContent = 'Spela ' + names.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' + ');
       var kx = 0, kc = 0;
       g.notes.forEach(function (n) { if (g.need.has(n.n) && lay.map[n.n]) { kx += lay.map[n.n].x + lay.map[n.n].w / 2; kc++; } });
       kx = kc ? kx / kc : W / 2;
@@ -863,10 +877,10 @@
     } else pr.hidden = true;
     // HUD
     var bi = Math.max(0, lower(song.bars, P.t + 1e-4) - 1), bar = song.bars[bi];
-    $('hBar').textContent = (bar && bar.n ? 'Bar ' + bar.n + ' of ' + (song.bars.length - 1) : 'Pickup bar') + ' · ' + fmtTime(P.t / S.rate) + ' / ' + fmtTime(song.duration / S.rate);
+    $('hBar').textContent = (bar && bar.n ? 'Takt ' + bar.n + ' av ' + (song.bars.length - 1) : 'Upptakt') + ' · ' + fmtTime(P.t / S.rate) + ' / ' + fmtTime(song.duration / S.rate);
     var acc = accuracy();
     $('hAcc').hidden = !(learning() && acc != null);
-    if (acc != null) $('hAcc').textContent = acc + '% right';
+    if (acc != null) $('hAcc').textContent = acc + ' % rätt';
     drawTimeline();
   }
   function drawTimeline() {
@@ -919,10 +933,10 @@
   }
 
   // ---------- UI sync ----------
-  var HL = { R: 'Right', L: 'Left', B: 'Both', N: 'Listen' };
+  var HL = { R: 'Höger', L: 'Vänster', B: 'Båda', N: 'Lyssna' };
   function syncPlay() {
     $('playIco').innerHTML = P.playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
-    $('play').setAttribute('aria-label', P.playing ? 'Pause' : 'Play');
+    $('play').setAttribute('aria-label', P.playing ? 'Pausa' : 'Spela');
   }
   function syncUI() {
     var pct = Math.round(S.rate * 100) + '%';
@@ -934,7 +948,7 @@
     ['metroVol', 'backVol', 'drumVol'].forEach(function (k) { $(k).value = S[k]; $(k + 'Out').textContent = S[k]; });
     $('zoom').value = S.zoom; $('zoomOut').textContent = S.zoom + '%';
     $('micSens').value = S.micSens; $('micSensOut').textContent = S.micSens;
-    var mode = HL[S.hands] === 'Listen' ? 'Listening' : (S.hands === 'B' ? 'Both hands' : HL[S.hands] + ' hand') + (S.wait ? ' · wait mode' : '');
+    var mode = S.hands === 'N' ? 'Lyssnar' : (S.hands === 'B' ? 'Båda händerna' : HL[S.hands] + ' hand') + (S.wait ? ' · vänteläge' : '');
     $('hMode').textContent = mode + ' · ' + pct;
     $('hMode').className = 'pill' + (S.hands === 'R' ? ' r' : S.hands === 'L' ? ' l' : '');
     syncPlay();
@@ -965,7 +979,7 @@
     if (on) {
       setDefaultLoop(P.t, false);
       if (P.t < S.loopA || P.t >= S.loopB) seek(S.loopA);
-      toast('Looping bars ' + barNum(S.loopA) + ' to ' + (barNum(S.loopB) - 1) + '. Drag the handles to change.');
+      toast('Loopar takt ' + barNum(S.loopA) + '–' + (barNum(S.loopB) - 1) + '. Dra i handtagen för att ändra.');
     }
     syncUI(); buildEvents();
   }
@@ -996,21 +1010,21 @@
     var p = song.melody; if (!p) return '';
     var n = (p.name || '').replace(/^[:\s]+/, '').trim();
     if (/melod|tune|theme|tema/i.test(n)) return '';
-    return n && !/^part \d+$/i.test(n) ? n : p.inst;
+    return n && !/^(part|stämma) \d+$/i.test(n) ? n : svInst(p.inst);
   }
   function syncLearn() {
     var show = !!(song && song.melody), mode = learnMode();
     $('learnBox').hidden = !show;
     if (!show) return;
-    $('learnMel').textContent = melodyLabel() ? 'Melody (' + melodyLabel() + ')' : 'Melody';
+    $('learnMel').textContent = melodyLabel() ? 'Melodin (' + melodyLabel() + ')' : 'Melodin';
     Array.prototype.forEach.call($('learnSeg').children, function (b) { b.setAttribute('aria-pressed', b.dataset.l === mode); });
   }
 
   function renderTracks() {
-    var opts = [['R', 'Right hand'], ['L', 'Left hand'], ['B', 'Backing'], ['M', 'Mute']];
+    var opts = [['R', 'Höger hand'], ['L', 'Vänster hand'], ['B', 'Komp'], ['M', 'Tyst']];
     $('tracks').innerHTML = song.parts.map(function (p) {
-      return '<div class="trk"><div><b>' + esc(p.name) + '</b><small>' + (p.drum ? 'Drums' : p.inst) + ' · ' + p.notes.length + ' notes' + (p.drum ? '' : ' · ' + Midi.noteName(p.lo, true) + '–' + Midi.noteName(p.hi, true)) + '</small></div>' +
-        '<select data-part="' + p.id + '" aria-label="Role of ' + esc(p.name) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (p.role === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+      return '<div class="trk"><div><b>' + esc(p.name) + '</b><small>' + (p.drum ? 'Trummor' : svInst(p.inst)) + ' · ' + p.notes.length + ' toner' + (p.drum ? '' : ' · ' + Midi.noteName(p.lo, true) + '–' + Midi.noteName(p.hi, true)) + '</small></div>' +
+        '<select data-part="' + p.id + '" aria-label="Roll för ' + esc(p.name) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (p.role === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
     }).join('');
   }
 
@@ -1044,10 +1058,10 @@
     var f = e.target.files[0]; if (!f) return;
     Sound.unlock();
     f.arrayBuffer().then(function (buf) {
-      try { Midi.build(Midi.parse(buf), {}); } catch (err) { toast('That file is not a MIDI file'); return; }
+      try { Midi.build(Midi.parse(buf), {}); } catch (err) { toast('Filen är ingen MIDI-fil'); return; }
       var en = { id: 'file-' + Date.now(), name: f.name.replace(/\.midi?$/i, ''), data: bufToB64(buf) };
       myFiles.unshift(en); save('fb.files', myFiles.slice(0, 20));
-      openSong({ id: en.id, title: en.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: en.data, sub: '' });
+      openSong({ id: en.id, title: en.name, composer: 'Din MIDI-fil', level: 0, cat: 'mine', data: en.data, sub: '' });
     });
     e.target.value = '';
   });
@@ -1060,7 +1074,7 @@
   $('loopBtn').addEventListener('click', function () { toggleLoop(!S.loop); });
   $('metroBtn').addEventListener('click', function () { S.metro = !S.metro; syncUI(); rebuild(); });
   $('handsBtn').addEventListener('click', function () { var o = ['R', 'L', 'B', 'N']; setHands(o[(o.indexOf(S.hands) + 1) % 4]); });
-  function setHands(h) { S.hands = h; step = null; syncUI(); rebuild(); toast(h === 'N' ? 'Listening: everything plays' : 'You play: ' + (h === 'B' ? 'both hands' : HL[h].toLowerCase() + ' hand')); }
+  function setHands(h) { S.hands = h; step = null; syncUI(); rebuild(); toast(h === 'N' ? 'Lyssna: allt spelas' : 'Du spelar: ' + (h === 'B' ? 'båda händerna' : HL[h].toLowerCase() + ' hand')); }
   $('handsSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setHands(b.dataset.h); });
   $('setBtn').addEventListener('click', function () { $('sheet').classList.toggle('open'); });
   $('sheetClose').addEventListener('click', function () { $('sheet').classList.remove('open'); });
@@ -1116,7 +1130,7 @@
     }
   }
   $('tl').addEventListener('pointermove', tlMove);
-  ['pointerup', 'pointercancel'].forEach(function (n) { $('tl').addEventListener(n, function () { if (tlDrag === 'A' || tlDrag === 'B') toast('Looping bars ' + barNum(S.loopA) + ' to ' + (barNum(S.loopB) - 1)); tlDrag = null; }); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { $('tl').addEventListener(n, function () { if (tlDrag === 'A' || tlDrag === 'B') toast('Loopar takt ' + barNum(S.loopA) + '–' + (barNum(S.loopB) - 1)); tlDrag = null; }); });
 
   // keyboard + notes area touch
   var ptrs = new Map();
@@ -1177,7 +1191,7 @@
   $('micSens').addEventListener('input', function (e) { S.micSens = +e.target.value; Listen.sens = S.micSens / 100; $('micSensOut').textContent = S.micSens; saveSettings(); });
 
   $('midiBtn').addEventListener('click', function () {
-    if (!navigator.requestMIDIAccess) { $('midiNote').textContent = 'This browser has no Web MIDI. On iPad and iPhone, Safari does not offer it, so use the on-screen keys; Chrome or Edge on a computer or Android tablet can use a USB or Bluetooth MIDI keyboard.'; return; }
+    if (!navigator.requestMIDIAccess) { $('midiNote').textContent = 'Den här webbläsaren saknar Web MIDI. Safari på iPad och iPhone har det inte, så använd tangenterna på skärmen; Chrome eller Edge på en dator eller Android-surfplatta kan använda ett MIDI-keyboard via USB eller Bluetooth.'; return; }
     navigator.requestMIDIAccess().then(function (acc) {
       var n = 0;
       acc.inputs.forEach(function (inp) {
@@ -1188,8 +1202,8 @@
           else if (ty === 0x80 || (ty === 0x90 && d[2] === 0)) release(d[1]);
         };
       });
-      $('midiNote').textContent = n ? 'Connected: ' + n + ' MIDI input' + (n > 1 ? 's' : '') + '. Play your keyboard.' : 'No MIDI keyboard found. Plug it in and tap again.';
-    }).catch(function () { $('midiNote').textContent = 'MIDI access was blocked in this view. Open the app in its own browser tab to use a MIDI keyboard.'; });
+      $('midiNote').textContent = n ? 'Ansluten: ' + n + (n > 1 ? ' MIDI-ingångar' : ' MIDI-ingång') + '. Spela på ditt keyboard.' : 'Inget MIDI-keyboard hittades. Anslut det och tryck igen.';
+    }).catch(function () { $('midiNote').textContent = 'MIDI-åtkomst blockerades i den här vyn. Öppna appen i en egen webbläsarflik för att använda ett MIDI-keyboard.'; });
   });
 
   var ro = new ResizeObserver(function () { if (!$('player').hidden) resize(); });
@@ -1200,8 +1214,8 @@
   var pianoStarted = false;
   function startPianoLoad() {
     if (pianoStarted) return; pianoStarted = true;
-    var el = $('loading'); el.hidden = false; el.textContent = 'Loading piano…';
-    Sound.loadPiano('piano/', function (a, b) { el.textContent = 'Loading piano ' + Math.round(100 * a / b) + '%'; })
+    var el = $('loading'); el.hidden = false; el.textContent = 'Laddar piano…';
+    Sound.loadPiano('piano/', function (a, b) { el.textContent = 'Laddar piano ' + Math.round(100 * a / b) + ' %'; })
       .then(function () { el.hidden = true; applyVolumes(); });
   }
 

@@ -33,6 +33,12 @@ notes fall onto an on-screen keyboard, right hand in coral, left hand in blue.
 - Scoring (right / missed / wrong keys), best scores saved per song and lesson step.
 - Salamander Grand Piano samples (CC BY 3.0, Alexander Holm).
 
+## Language
+The interface is in Swedish, including Swedish note names (H for B natural, B for B-flat) and key
+names (Ess-dur, Fiss-moll). Built-in song titles with an established Swedish name are translated,
+and their English titles stay searchable. Catalogue and BitMidi titles keep their original names;
+search also understands Swedish words for instruments, styles and categories (fiol, sång, barock, jul).
+
 ## Files
 - `index.html` – layout and styles
 - `js/midi.js` – Standard MIDI File parser, tempo map, hand split, bars/beats

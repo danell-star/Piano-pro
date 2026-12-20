@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Fallboard piano lessons</title>
+<title>Fallboard – pianolektioner</title>
 <meta name="claude:search" content="A piano learning app for iPad and iPhone: notes from free public-domain MIDI songs fall onto an on-screen keyboard and you play them as they land. It has a wait mode that pauses until you hit the right keys, on screen or on a real piano heard through the microphone, tempo control, bar looping, a metronome and backing tracks. It looks like a black grand piano with ivory keys, with coral notes for the right hand and blue for the left, in the style of falling-note piano tutors.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -177,58 +177,58 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
     <div class="in">
       <div>
         <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="24" rx="5" fill="#f6f1e6"/><rect x="9" y="4" width="4" height="14" fill="#14110d"/><rect x="19" y="4" width="4" height="14" fill="#14110d"/><path d="M16 18v10" stroke="#14110d" stroke-width="1.5"/><path d="M9.5 22v6M22.5 22v6" stroke="#14110d" stroke-width="1.2" opacity=".5"/></svg>Fallboard</div>
-        <h1>Learn piano from falling notes</h1>
-        <p>Pick a piece. The notes fall onto the keys they belong to: play each one as it lands. Slow it down, loop the hard bars, and let wait mode hold the music until you find the right key.</p>
+        <h1>Lär dig piano med fallande noter</h1>
+        <p>Välj ett stycke. Noterna faller ner mot sina tangenter: spela varje ton när den landar. Sänk tempot, loopa de svåra takterna och låt vänteläget hålla musiken tills du hittar rätt tangent.</p>
         <div class="acts">
-          <button class="btn primary" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Start with Minuet in G</button>
-          <label class="btn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L7 8m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Open a MIDI file</label>
+          <button class="btn primary" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Börja med Menuett i G-dur</button>
+          <label class="btn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L7 8m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Öppna en MIDI-fil</label>
           <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
         </div>
       </div>
-      <canvas id="heroCv" aria-label="Preview: notes falling onto a piano keyboard"></canvas>
+      <canvas id="heroCv" aria-label="Förhandsvisning: noter som faller mot en pianoklaviatur"></canvas>
     </div>
   </header>
-  <nav class="filters" aria-label="Search and filter songs">
-    <div class="sq"><label class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Search songs with a piano part: title, composer, instrument" aria-label="Search songs" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label></div>
+  <nav class="filters" aria-label="Sök och filtrera låtar">
+    <div class="sq"><label class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Sök låtar med pianostämma: titel, kompositör, instrument" aria-label="Sök låtar" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label></div>
     <div class="in" id="chips"></div>
   </nav>
   <main id="songs"></main>
   <footer>
-    <h3>Where the songs come from</h3>
-    <p>Classical pieces are compiled from LilyPond scores by the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, a free library of public-domain music typeset by volunteers (CC0, CC BY-SA). Each piece keeps the score's two staves, so the right and left hands come out as separate parts. Search finds every Mutopia piece with a piano part, including duets and songs with piano accompaniment; for those, the other instruments play along while you learn the piano part.</p>
-    <p>Carols and folk tunes come from the <a href="https://github.com/jukedeck/nottingham-dataset">Nottingham Music Database</a> (GPL-3.0): a melody track plus a chord track, which becomes your backing band or your left hand.</p>
-    <p>Search also asks <a href="https://bitmidi.com">BitMidi</a>, a free site where users share MIDI files, among them pop, film and game music. The app downloads each hit straight from BitMidi to your device and checks it for a piano part; nothing is copied into this app. Those files belong to their rights holders.</p>
-    <p>Piano sound: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0). More free MIDI files to open: the Mutopia Project, piano-midi.de and the Open Goldberg Variations.</p>
+    <h3>Var låtarna kommer ifrån</h3>
+    <p>De klassiska styckena är kompilerade från LilyPond-partitur från <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, ett fritt bibliotek med upphovsrättsfri musik som volontärer har satt (CC0, CC BY-SA). Varje stycke behåller partiturets två notsystem, så höger och vänster hand blir separata stämmor. Sökningen hittar alla Mutopia-stycken med pianostämma, även duetter och sånger med pianoackompanjemang; där spelar de andra instrumenten med medan du lär dig pianostämman.</p>
+    <p>Julsångerna och folkmelodierna kommer från <a href="https://github.com/jukedeck/nottingham-dataset">Nottingham Music Database</a> (GPL-3.0): ett melodispår plus ett ackordspår, som blir ditt kompband eller din vänsterhand.</p>
+    <p>Sökningen frågar också <a href="https://bitmidi.com">BitMidi</a>, en fri webbplats där användare delar MIDI-filer, bland annat pop-, film- och spelmusik. Appen laddar ner varje träff direkt från BitMidi till din enhet och kontrollerar om den har en pianostämma; inget kopieras in i appen. Filerna tillhör sina rättighetsinnehavare.</p>
+    <p>Pianoljud: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> av Alexander Holm (CC BY 3.0). Fler fria MIDI-filer att öppna: Mutopia Project, piano-midi.de och Open Goldberg Variations.</p>
   </footer>
 </div>
 
 <div id="player" hidden>
   <div class="top">
-    <button class="ib" id="back" aria-label="Back to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="back" aria-label="Tillbaka till biblioteket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl"><b id="pTitle"></b><span id="pSub"></span></div>
-    <button class="ib" id="restart" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-    <button class="ib play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="ib" id="restart" aria-label="Till början"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="ib play" id="play" aria-label="Spela"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
     <div class="sep wide"></div>
     <div class="tempo wide" role="group" aria-label="Tempo">
-      <button class="ib" id="slower" aria-label="Slower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+      <button class="ib" id="slower" aria-label="Långsammare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
       <output id="tempoOut">100%</output>
-      <button class="ib" id="faster" aria-label="Faster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
+      <button class="ib" id="faster" aria-label="Snabbare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
     </div>
-    <button class="ib" id="waitBtn" aria-pressed="false" title="Wait mode: the music waits for you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg><span class="wide">Wait</span></button>
-    <button class="ib" id="loopBtn" aria-pressed="false" title="Loop bars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span class="wide">Loop</span></button>
-    <button class="ib" id="micBtn" aria-pressed="false" title="Listen to my real piano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wide">Mic</span></button>
-    <button class="ib wide" id="metroBtn" aria-pressed="false" title="Metronome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg><span>Click</span></button>
-    <button class="ib wide" id="handsBtn" title="Which hand you play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0 0V5a1.5 1.5 0 0 1 3 0v8c0 4-3 8-7 8s-6-3-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg><span id="handsLbl">Right</span></button>
-    <button class="ib" id="setBtn" aria-label="Practice settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="ib" id="waitBtn" aria-pressed="false" title="Vänteläge: musiken väntar på dig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg><span class="wide">Vänta</span></button>
+    <button class="ib" id="loopBtn" aria-pressed="false" title="Loopa takter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span class="wide">Loopa</span></button>
+    <button class="ib" id="micBtn" aria-pressed="false" title="Lyssna på mitt riktiga piano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wide">Mikrofon</span></button>
+    <button class="ib wide" id="metroBtn" aria-pressed="false" title="Metronom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg><span>Klick</span></button>
+    <button class="ib wide" id="handsBtn" title="Vilken hand du spelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0 0V5a1.5 1.5 0 0 1 3 0v8c0 4-3 8-7 8s-6-3-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg><span id="handsLbl">Höger</span></button>
+    <button class="ib" id="setBtn" aria-label="Övningsinställningar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
-  <div id="tl" aria-label="Song timeline: tap to jump, drag the loop handles to set the loop"><canvas id="tlCv"></canvas></div>
+  <div id="tl" aria-label="Låtens tidslinje: tryck för att hoppa, dra i loophandtagen för att välja loop"><canvas id="tlCv"></canvas></div>
   <div id="stage">
     <canvas id="cv"></canvas>
-    <div class="hud"><span class="pill" id="hBar">Bar 1</span><span class="pill" id="hAcc" hidden></span><span class="pill" id="hMode"></span><span class="pill mic" id="hMic" hidden><i><b id="micLvl"></b></i><span id="hHeard">Listening</span></span></div>
+    <div class="hud"><span class="pill" id="hBar">Takt 1</span><span class="pill" id="hAcc" hidden></span><span class="pill" id="hMode"></span><span class="pill mic" id="hMic" hidden><i><b id="micLvl"></b></i><span id="hHeard">Lyssnar</span></span></div>
     <div id="prompt" hidden></div>
     <div id="count" hidden></div>
     <div id="toast" style="opacity:0"></div>
-    <div class="rot" id="rot" hidden>Turn your phone sideways for bigger keys</div>
+    <div class="rot" id="rot" hidden>Vänd telefonen på sidan för större tangenter</div>
 
     <div class="ov" id="intro" hidden>
       <div class="dlg" role="dialog" aria-labelledby="iTitle">
@@ -236,7 +236,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
         <p class="sub" id="iSub"></p>
         <div class="facts" id="iFacts"></div>
         <div class="learn" id="iLearn" hidden></div>
-        <h3 style="font-family:Figtree,sans-serif;font-size:15px;font-weight:700">Lesson plan</h3>
+        <h3 style="font-family:Figtree,sans-serif;font-size:15px;font-weight:700">Lektionsplan</h3>
         <ol class="steps" id="iSteps"></ol>
         <p class="credit" id="iCredit"></p>
       </div>
@@ -244,57 +244,57 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 
     <div class="ov" id="result" hidden>
       <div class="dlg" role="dialog" aria-labelledby="rTitle">
-        <h2 id="rTitle">Well played</h2>
+        <h2 id="rTitle">Bra spelat</h2>
         <div class="big" id="rScore"></div>
         <div class="stats" id="rStats"></div>
         <p class="sub" id="rTip"></p>
         <div class="row">
-          <button class="btn primary" id="rAgain">Play again</button>
-          <button class="btn" id="rNext">Next step</button>
-          <button class="btn" id="rPlan">Lesson plan</button>
+          <button class="btn primary" id="rAgain">Spela igen</button>
+          <button class="btn" id="rNext">Nästa steg</button>
+          <button class="btn" id="rPlan">Lektionsplan</button>
         </div>
       </div>
     </div>
 
-    <aside id="sheet" aria-label="Practice settings">
-      <header><h2>Practice</h2><button class="ib" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <aside id="sheet" aria-label="Övningsinställningar">
+      <header><h2>Öva</h2><button class="ib" id="sheetClose" aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <div id="learnBox" hidden>
-        <h3>Learn</h3>
-        <div class="seg two" id="learnSeg" role="group" aria-label="What you learn"><button data-l="piano">Piano part</button><button data-l="melody" id="learnMel">Melody</button></div>
+        <h3>Lär dig</h3>
+        <div class="seg two" id="learnSeg" role="group" aria-label="Vad du lär dig"><button data-l="piano">Pianostämman</button><button data-l="melody" id="learnMel">Melodin</button></div>
       </div>
-      <h3>You play</h3>
+      <h3>Du spelar</h3>
       <div class="seg" id="handsSeg">
-        <button data-h="R">Right</button><button data-h="L">Left</button><button data-h="B">Both</button><button data-h="N">Listen</button>
+        <button data-h="R">Höger</button><button data-h="L">Vänster</button><button data-h="B">Båda</button><button data-h="N">Lyssna</button>
       </div>
-      <h3>Speed</h3>
+      <h3>Hastighet</h3>
       <div class="rng"><label for="rate">Tempo</label><input type="range" id="rate" min="20" max="150" step="5" value="100"><output id="rateOut">100%</output></div>
-      <div class="opt"><label for="speedUp">Speed up on loop<small>+5% after each loop you play at 90% or better</small></label><input type="checkbox" class="sw" id="speedUp"></div>
-      <div class="opt"><label for="wait">Wait mode<small>The music stops until you press the right keys</small></label><input type="checkbox" class="sw" id="wait"></div>
-      <div class="opt"><label for="loop">Loop<small>Drag the handles on the timeline to pick bars</small></label><input type="checkbox" class="sw" id="loop"></div>
-      <h3>Metronome</h3>
-      <div class="opt"><label for="metro">Click on every beat</label><input type="checkbox" class="sw" id="metro"></div>
-      <div class="opt"><label for="countIn">Count in one bar before playing</label><input type="checkbox" class="sw" id="countIn"></div>
-      <div class="rng"><label for="metroVol">Click volume</label><input type="range" id="metroVol" min="0" max="100" value="60"><output id="metroVolOut">60</output></div>
-      <h3>Backing</h3>
-      <div class="opt"><label for="backing">Play the other parts<small>The hand you are not playing, plus any band tracks</small></label><input type="checkbox" class="sw" id="backing"></div>
-      <div class="rng"><label for="backVol">Parts volume</label><input type="range" id="backVol" min="0" max="100" value="70"><output id="backVolOut">70</output></div>
-      <div class="opt"><label for="band">Drum groove<small>A beat that follows the song's metre and your tempo</small></label><input type="checkbox" class="sw" id="band"></div>
-      <div class="rng"><label for="drumVol">Drum volume</label><input type="range" id="drumVol" min="0" max="100" value="60"><output id="drumVolOut">60</output></div>
-      <div class="opt"><label for="guide">Hear my part too<small>Quietly plays the notes you are learning</small></label><input type="checkbox" class="sw" id="guide"></div>
-      <h3>Screen</h3>
-      <div class="opt"><label for="names">Note names on notes and keys</label><input type="checkbox" class="sw" id="names"></div>
-      <div class="rng"><label for="zoom">Note spacing</label><input type="range" id="zoom" min="50" max="200" step="10" value="100"><output id="zoomOut">100%</output></div>
-      <h3>Tracks in this song</h3>
+      <div class="opt"><label for="speedUp">Öka tempot i loopen<small>+5 % efter varje varv du spelar med minst 90 %</small></label><input type="checkbox" class="sw" id="speedUp"></div>
+      <div class="opt"><label for="wait">Vänteläge<small>Musiken stannar tills du trycker på rätt tangenter</small></label><input type="checkbox" class="sw" id="wait"></div>
+      <div class="opt"><label for="loop">Loopa<small>Dra i handtagen på tidslinjen för att välja takter</small></label><input type="checkbox" class="sw" id="loop"></div>
+      <h3>Metronom</h3>
+      <div class="opt"><label for="metro">Klick på varje taktslag</label><input type="checkbox" class="sw" id="metro"></div>
+      <div class="opt"><label for="countIn">Räkna in en takt innan du spelar</label><input type="checkbox" class="sw" id="countIn"></div>
+      <div class="rng"><label for="metroVol">Klickvolym</label><input type="range" id="metroVol" min="0" max="100" value="60"><output id="metroVolOut">60</output></div>
+      <h3>Komp</h3>
+      <div class="opt"><label for="backing">Spela de andra stämmorna<small>Handen du inte spelar, plus eventuella bandspår</small></label><input type="checkbox" class="sw" id="backing"></div>
+      <div class="rng"><label for="backVol">Stämvolym</label><input type="range" id="backVol" min="0" max="100" value="70"><output id="backVolOut">70</output></div>
+      <div class="opt"><label for="band">Trumkomp<small>Ett trumkomp som följer låtens taktart och ditt tempo</small></label><input type="checkbox" class="sw" id="band"></div>
+      <div class="rng"><label for="drumVol">Trumvolym</label><input type="range" id="drumVol" min="0" max="100" value="60"><output id="drumVolOut">60</output></div>
+      <div class="opt"><label for="guide">Hör min stämma också<small>Spelar tyst de toner du lär dig</small></label><input type="checkbox" class="sw" id="guide"></div>
+      <h3>Skärm</h3>
+      <div class="opt"><label for="names">Notnamn på noter och tangenter</label><input type="checkbox" class="sw" id="names"></div>
+      <div class="rng"><label for="zoom">Notavstånd</label><input type="range" id="zoom" min="50" max="200" step="10" value="100"><output id="zoomOut">100%</output></div>
+      <h3>Spår i låten</h3>
       <div id="tracks"></div>
-      <p class="note">The app picks the piano parts and splits them into hands. Change a track's role here if it guessed wrong.</p>
-      <h3>Your real piano</h3>
-      <div class="opt"><label for="mic">Listen through the microphone<small>Play on your piano: wait mode moves on when it hears the right notes</small></label><input type="checkbox" class="sw" id="mic"></div>
-      <div class="rng"><label for="micSens">Sensitivity</label><input type="range" id="micSens" min="0" max="100" value="50"><output id="micSensOut">50</output></div>
-      <p class="note" id="micNote">Put the phone or iPad on the music stand. Headphones keep the backing out of the microphone; without them the app ignores the notes it plays itself. Raise the sensitivity if soft notes are missed, lower it if the room is noisy.</p>
-      <h3>Keyboard</h3>
-      <button class="btn" id="midiBtn" style="width:100%">Connect a MIDI keyboard</button>
-      <p class="note" id="midiNote">Touch the on-screen keys, or on a computer use the letter keys A W S E D F T G Y H U J K (middle C is A).</p>
-      <button class="btn" id="planBtn" style="width:100%;margin-top:18px">Show the lesson plan</button>
+      <p class="note">Appen väljer pianostämmorna och delar upp dem på händerna. Ändra ett spårs roll här om den gissade fel.</p>
+      <h3>Ditt riktiga piano</h3>
+      <div class="opt"><label for="mic">Lyssna genom mikrofonen<small>Spela på ditt piano: vänteläget går vidare när det hör rätt toner</small></label><input type="checkbox" class="sw" id="mic"></div>
+      <div class="rng"><label for="micSens">Känslighet</label><input type="range" id="micSens" min="0" max="100" value="50"><output id="micSensOut">50</output></div>
+      <p class="note" id="micNote">Ställ telefonen eller iPaden på notstället. Med hörlurar hörs inte kompet i mikrofonen; utan dem bortser appen från de toner den spelar själv. Höj känsligheten om svaga toner missas, sänk den om det är stökigt i rummet.</p>
+      <h3>Klaviatur</h3>
+      <button class="btn" id="midiBtn" style="width:100%">Anslut ett MIDI-keyboard</button>
+      <p class="note" id="midiNote">Tryck på tangenterna på skärmen, eller använd bokstavstangenterna A W S E D F T G Y H U J K på en dator (A är mellersta C).</p>
+      <button class="btn" id="planBtn" style="width:100%;margin-top:18px">Visa lektionsplanen</button>
     </aside>
   </div>
 </div>

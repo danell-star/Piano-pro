@@ -1,6 +1,7 @@
 {
-  "name": "Fallboard piano lessons",
+  "name": "Fallboard – pianolektioner",
   "short_name": "Fallboard",
+  "lang": "sv",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",
