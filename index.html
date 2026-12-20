@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Fallboard piano lessons</title>
+<meta name="claude:search" content="A piano learning app for iPad and iPhone: notes from free public-domain MIDI songs fall onto an on-screen keyboard and you play them as they land. It has a wait mode that pauses until you hit the right keys, on screen or on a real piano heard through the microphone, tempo control, bar looping, a metronome and backing tracks. It looks like a black grand piano with ivory keys, with coral notes for the right hand and blue for the left, in the style of falling-note piano tutors.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fallboard">
+<meta name="theme-color" content="#14110d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14110d;--panel:#201c16;--panel2:#2a251d;--line:#3a3329;--ink:#f3ecdf;--mute:#b3a796;--ivory:#f6f1e6;--rh:#f0614f;--lh:#3f9be0;--ok:#5fd08a;--focus:#ffd9a8;
+--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+a{color:#ffb4a6}
+[hidden]{display:none!important}
+
+/* Library */
+#lib{min-height:100%;padding-bottom:calc(40px + var(--safe-b))}
+.hero{position:relative;background:#0e0c09;border-bottom:1px solid var(--line);overflow:hidden}
+.hero .in{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:calc(22px + var(--safe-t)) calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:end}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em;margin-bottom:28px}
+.brand svg{width:30px;height:30px}
+.hero h1{font-size:clamp(36px,5.4vw,56px);margin-bottom:14px}
+.hero p{color:var(--mute);max-width:34em;margin:0 0 20px}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.btn.primary{background:var(--rh);border-color:var(--rh);color:#1b0d0a}
+.btn svg{width:18px;height:18px}
+#heroCv{display:block;width:100%;height:clamp(220px,34vw,360px)}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.filters .in{max-width:1240px;margin:0 auto;padding:10px calc(20px + var(--safe-r)) 10px calc(20px + var(--safe-l));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:600;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ivory);color:#16130f;border-color:var(--ivory)}
+main{max-width:1240px;margin:0 auto;padding:8px calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l))}
+.sec{margin-top:30px}
+.sec h2{font-size:30px;margin-bottom:4px}
+.sec>p{color:var(--mute);margin:0 0 14px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{position:relative;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);min-height:96px;align-items:start}
+.card:hover{border-color:#5a4f41}
+.card .roll{grid-row:span 3;width:46px;height:64px;border-radius:8px;background:#0e0c09;overflow:hidden}
+.card h3{font-family:Figtree,sans-serif;font-weight:700;font-size:17px;line-height:1.25}
+.card .by{color:var(--mute);font-size:14px;line-height:1.3}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px;color:var(--mute)}
+.tag{padding:1px 8px;border-radius:6px;background:var(--panel2)}
+.tag.band{background:#173149;color:#9dd0f7}
+.tag.best{background:#1d3b29;color:#9fe2b6}
+.lv{display:inline-flex;gap:3px;align-items:center}
+.lv i{width:7px;height:7px;border-radius:2px;background:#4a4136}
+.lv i.on{background:var(--rh)}
+.card .del{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--mute)}
+.empty{color:var(--mute);padding:18px;border:1px dashed var(--line);border-radius:14px}
+footer{max-width:1240px;margin:44px auto 0;padding:20px calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l));border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer h3{font-family:Figtree,sans-serif;font-weight:700;font-size:15px;color:var(--ink);margin:0 0 6px}
+footer p{margin:0 0 10px;max-width:80ch}
+
+/* Player */
+#player{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overscroll-behavior:none}
+.top{display:flex;align-items:center;gap:6px;padding:calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 6px calc(8px + var(--safe-l));background:#0e0c09;border-bottom:1px solid var(--line)}
+.ib{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 10px;border-radius:12px;border:1px solid transparent;background:transparent;font-weight:600;font-size:14px;color:var(--ink)}
+.ib svg{width:22px;height:22px;flex:none}
+.ib:hover{background:var(--panel)}
+.ib[aria-pressed=true]{background:var(--ivory);color:#16130f}
+.ib.play{background:var(--rh);color:#1b0d0a;min-width:52px}
+.ib.play:hover{background:#ff7865}
+.ttl{flex:1;min-width:0;padding:0 6px;line-height:1.2}
+.ttl b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tempo{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;height:44px}
+.tempo .ib{min-width:38px;border-radius:11px}
+.tempo output{min-width:50px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+#tl{position:relative;height:34px;background:#0e0c09;border-bottom:1px solid var(--line);touch-action:none;cursor:pointer}
+#tl canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:relative;flex:1;min-height:0;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;left:calc(10px + var(--safe-l));right:calc(10px + var(--safe-r));display:flex;gap:8px;pointer-events:none;flex-wrap:wrap}
+.pill{padding:4px 10px;border-radius:999px;background:rgba(14,12,9,.78);border:1px solid var(--line);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.pill.r{color:#ffb0a5}.pill.l{color:#9fd0f7}
+.pill.mic{display:inline-flex;align-items:center;gap:8px;color:#a8e8bf}
+.pill.mic i{display:block;width:44px;height:6px;border-radius:3px;background:#3a332b;overflow:hidden}
+.pill.mic b{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+#prompt{position:absolute;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:12px;background:rgba(14,12,9,.88);border:1px solid #5a4f41;font-weight:700;font-size:15px;pointer-events:none;white-space:nowrap}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:400 min(28vh,160px)/1 "DM Serif Display",serif;color:rgba(246,241,230,.85);pointer-events:none}
+#toast{position:absolute;top:48px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:12px;background:var(--ivory);color:#16130f;font-weight:700;font-size:15px;pointer-events:none;transition:opacity .3s;max-width:90%;text-align:center}
+.rot{position:absolute;bottom:calc(36% + 8px);left:50%;transform:translateX(-50%);font-size:13px;color:var(--mute);background:rgba(14,12,9,.8);padding:4px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+
+/* Overlays */
+.ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));background:rgba(8,7,5,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
+.dlg{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;max-height:100%;overflow:auto}
+.dlg h2{font-size:clamp(28px,4vw,40px)}
+.dlg .sub{color:var(--mute);margin:6px 0 12px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.steps{display:grid;gap:8px;margin:8px 0 14px;padding:0;list-style:none}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);min-height:56px}
+.step:hover{border-color:#6a5e4e}
+.step .n{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:#0e0c09}
+.step b{display:block;font-size:16px}
+.step span{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.step .sc{font-size:13px;font-weight:700;color:var(--mute)}
+.step .sc.done{color:var(--ok)}
+.credit{font-size:13px;color:var(--mute);margin:0}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.big{font:400 64px/1 "DM Serif Display",serif;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--panel2);border-radius:12px;padding:10px}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:13px;color:var(--mute)}
+
+/* Practice sheet */
+#sheet{position:absolute;z-index:15;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(24px + var(--safe-b)) 16px;transform:translateX(100%);transition:transform .25s;visibility:hidden}
+#sheet.open{transform:none;visibility:visible}
+#sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#sheet h2{font-size:28px}
+#sheet h3{font-family:Figtree,sans-serif;font-weight:700;font-size:13px;color:var(--mute);margin:18px 0 8px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:transparent;font-weight:600;font-size:14px;padding:0 4px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ivory);color:#16130f}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.opt label{flex:1}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:999px;background:#4a4136;position:relative;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ivory);transition:transform .2s}
+.sw:checked{background:var(--ok)}
+.sw:checked::after{transform:translateX(20px)}
+input[type=range]{width:100%;accent-color:var(--rh);height:32px}
+.rng{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.rng output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-size:16px}
+.trk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.trk small{display:block;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#loading{position:fixed;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:600}
+
+@media (max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.brand{margin-bottom:16px}.hero .acts{margin-bottom:4px}}
+@media (max-width:820px){.wide{display:none!important}}
+@media (max-width:480px){.ib{min-width:40px;padding:0 6px}.ttl span{display:none}.sec h2{font-size:26px}}
+@media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<div id="lib">
+  <header class="hero">
+    <div class="in">
+      <div>
+        <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="24" rx="5" fill="#f6f1e6"/><rect x="9" y="4" width="4" height="14" fill="#14110d"/><rect x="19" y="4" width="4" height="14" fill="#14110d"/><path d="M16 18v10" stroke="#14110d" stroke-width="1.5"/><path d="M9.5 22v6M22.5 22v6" stroke="#14110d" stroke-width="1.2" opacity=".5"/></svg>Fallboard</div>
+        <h1>Learn piano from falling notes</h1>
+        <p>Pick a piece. The notes fall onto the keys they belong to: play each one as it lands. Slow it down, loop the hard bars, and let wait mode hold the music until you find the right key.</p>
+        <div class="acts">
+          <button class="btn primary" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Start with Minuet in G</button>
+          <label class="btn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L7 8m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Open a MIDI file</label>
+          <input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+        </div>
+      </div>
+      <canvas id="heroCv" aria-label="Preview: notes falling onto a piano keyboard"></canvas>
+    </div>
+  </header>
+  <nav class="filters" aria-label="Filter songs"><div class="in" id="chips"></div></nav>
+  <main id="songs"></main>
+  <footer>
+    <h3>Where the songs come from</h3>
+    <p>Classical pieces are compiled from LilyPond scores by the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, a free library of public-domain music typeset by volunteers (CC0, CC BY-SA). Each piece keeps the score's two staves, so the right and left hands come out as separate parts.</p>
+    <p>Carols and folk tunes come from the <a href="https://github.com/jukedeck/nottingham-dataset">Nottingham Music Database</a> (GPL-3.0): a melody track plus a chord track, which becomes your backing band or your left hand.</p>
+    <p>Piano sound: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0). More free MIDI files to open: the Mutopia Project, piano-midi.de and the Open Goldberg Variations.</p>
+  </footer>
+</div>
+
+<div id="player" hidden>
+  <div class="top">
+    <button class="ib" id="back" aria-label="Back to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"><b id="pTitle"></b><span id="pSub"></span></div>
+    <button class="ib" id="restart" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="ib play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="sep wide"></div>
+    <div class="tempo wide" role="group" aria-label="Tempo">
+      <button class="ib" id="slower" aria-label="Slower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+      <output id="tempoOut">100%</output>
+      <button class="ib" id="faster" aria-label="Faster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
+    </div>
+    <button class="ib" id="waitBtn" aria-pressed="false" title="Wait mode: the music waits for you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg><span class="wide">Wait</span></button>
+    <button class="ib" id="loopBtn" aria-pressed="false" title="Loop bars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span class="wide">Loop</span></button>
+    <button class="ib" id="micBtn" aria-pressed="false" title="Listen to my real piano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wide">Mic</span></button>
+    <button class="ib wide" id="metroBtn" aria-pressed="false" title="Metronome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg><span>Click</span></button>
+    <button class="ib wide" id="handsBtn" title="Which hand you play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0 0V5a1.5 1.5 0 0 1 3 0v8c0 4-3 8-7 8s-6-3-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg><span id="handsLbl">Right</span></button>
+    <button class="ib" id="setBtn" aria-label="Practice settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div id="tl" aria-label="Song timeline: tap to jump, drag the loop handles to set the loop"><canvas id="tlCv"></canvas></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud"><span class="pill" id="hBar">Bar 1</span><span class="pill" id="hAcc" hidden></span><span class="pill" id="hMode"></span><span class="pill mic" id="hMic" hidden><i><b id="micLvl"></b></i><span id="hHeard">Listening</span></span></div>
+    <div id="prompt" hidden></div>
+    <div id="count" hidden></div>
+    <div id="toast" style="opacity:0"></div>
+    <div class="rot" id="rot" hidden>Turn your phone sideways for bigger keys</div>
+
+    <div class="ov" id="intro" hidden>
+      <div class="dlg" role="dialog" aria-labelledby="iTitle">
+        <h2 id="iTitle"></h2>
+        <p class="sub" id="iSub"></p>
+        <div class="facts" id="iFacts"></div>
+        <h3 style="font-family:Figtree,sans-serif;font-size:15px;font-weight:700">Lesson plan</h3>
+        <ol class="steps" id="iSteps"></ol>
+        <p class="credit" id="iCredit"></p>
+      </div>
+    </div>
+
+    <div class="ov" id="result" hidden>
+      <div class="dlg" role="dialog" aria-labelledby="rTitle">
+        <h2 id="rTitle">Well played</h2>
+        <div class="big" id="rScore"></div>
+        <div class="stats" id="rStats"></div>
+        <p class="sub" id="rTip"></p>
+        <div class="row">
+          <button class="btn primary" id="rAgain">Play again</button>
+          <button class="btn" id="rNext">Next step</button>
+          <button class="btn" id="rPlan">Lesson plan</button>
+        </div>
+      </div>
+    </div>
+
+    <aside id="sheet" aria-label="Practice settings">
+      <header><h2>Practice</h2><button class="ib" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <h3>You play</h3>
+      <div class="seg" id="handsSeg">
+        <button data-h="R">Right</button><button data-h="L">Left</button><button data-h="B">Both</button><button data-h="N">Listen</button>
+      </div>
+      <h3>Speed</h3>
+      <div class="rng"><label for="rate">Tempo</label><input type="range" id="rate" min="20" max="150" step="5" value="100"><output id="rateOut">100%</output></div>
+      <div class="opt"><label for="speedUp">Speed up on loop<small>+5% after each loop you play at 90% or better</small></label><input type="checkbox" class="sw" id="speedUp"></div>
+      <div class="opt"><label for="wait">Wait mode<small>The music stops until you press the right keys</small></label><input type="checkbox" class="sw" id="wait"></div>
+      <div class="opt"><label for="loop">Loop<small>Drag the handles on the timeline to pick bars</small></label><input type="checkbox" class="sw" id="loop"></div>
+      <h3>Metronome</h3>
+      <div class="opt"><label for="metro">Click on every beat</label><input type="checkbox" class="sw" id="metro"></div>
+      <div class="opt"><label for="countIn">Count in one bar before playing</label><input type="checkbox" class="sw" id="countIn"></div>
+      <div class="rng"><label for="metroVol">Click volume</label><input type="range" id="metroVol" min="0" max="100" value="60"><output id="metroVolOut">60</output></div>
+      <h3>Backing</h3>
+      <div class="opt"><label for="backing">Play the other parts<small>The hand you are not playing, plus any band tracks</small></label><input type="checkbox" class="sw" id="backing"></div>
+      <div class="rng"><label for="backVol">Parts volume</label><input type="range" id="backVol" min="0" max="100" value="70"><output id="backVolOut">70</output></div>
+      <div class="opt"><label for="band">Drum groove<small>A beat that follows the song's metre and your tempo</small></label><input type="checkbox" class="sw" id="band"></div>
+      <div class="rng"><label for="drumVol">Drum volume</label><input type="range" id="drumVol" min="0" max="100" value="60"><output id="drumVolOut">60</output></div>
+      <div class="opt"><label for="guide">Hear my part too<small>Quietly plays the notes you are learning</small></label><input type="checkbox" class="sw" id="guide"></div>
+      <h3>Screen</h3>
+      <div class="opt"><label for="names">Note names on notes and keys</label><input type="checkbox" class="sw" id="names"></div>
+      <div class="rng"><label for="zoom">Note spacing</label><input type="range" id="zoom" min="50" max="200" step="10" value="100"><output id="zoomOut">100%</output></div>
+      <h3>Tracks in this song</h3>
+      <div id="tracks"></div>
+      <p class="note">The app picks the piano parts and splits them into hands. Change a track's role here if it guessed wrong.</p>
+      <h3>Your real piano</h3>
+      <div class="opt"><label for="mic">Listen through the microphone<small>Play on your piano: wait mode moves on when it hears the right notes</small></label><input type="checkbox" class="sw" id="mic"></div>
+      <div class="rng"><label for="micSens">Sensitivity</label><input type="range" id="micSens" min="0" max="100" value="50"><output id="micSensOut">50</output></div>
+      <p class="note" id="micNote">Put the phone or iPad on the music stand. Headphones keep the backing out of the microphone; without them the app ignores the notes it plays itself. Raise the sensitivity if soft notes are missed, lower it if the room is noisy.</p>
+      <h3>Keyboard</h3>
+      <button class="btn" id="midiBtn" style="width:100%">Connect a MIDI keyboard</button>
+      <p class="note" id="midiNote">Touch the on-screen keys, or on a computer use the letter keys A W S E D F T G Y H U J K (middle C is A).</p>
+      <button class="btn" id="planBtn" style="width:100%;margin-top:18px">Show the lesson plan</button>
+    </aside>
+  </div>
+</div>
+<div id="loading" hidden></div>
+
+<script src="js/midi.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/listen.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
