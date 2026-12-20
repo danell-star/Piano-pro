@@ -115,7 +115,7 @@ var Midi = (function () {
           order.push(key);
         }
         var part = partMap[key];
-        if (prog[e.ch] !== undefined) part.prog = prog[e.ch];
+        if (prog[e.ch] !== undefined) { part.prog = prog[e.ch]; part.progSet = true; }
         part.pedals = pedalRel[e.ch] || null;
         var k2 = e.ch * 128 + e.n;
         if (e.t === 'on') {
@@ -222,29 +222,54 @@ var Midi = (function () {
     return minor ? min[i] + ' minor' : maj[i] + ' major';
   }
 
+  var OTHER = /voice|vocal|voix|stimme|sing|sopr|alto|tenor|bariton|choir|chor|melod|lyric|violin|violon|viola|cello|flute|flöte|oboe|clarinet|horn|trumpet|guitar/i;
+  var UPPER = /^(up|upper|treble|right|rh|dessus|oben|primo.*up|piano.*up|pianoup|staffu|one)/i;
+  var LOWER = /^(down|lower|bass|left|lh|unten|secondo.*down|piano.*down|pianodown|staffl|two)/i;
   function assignRoles(parts, meta) {
     if (meta.roles) {
       parts.forEach(function (p, i) { p.role = p.drum ? 'B' : (meta.roles[i] || 'B'); });
       return;
     }
-    var pianos = parts.filter(function (p) { return !p.drum && p.prog < 8; });
+    parts.forEach(function (p) { p.role = 'B'; });
+    // piano parts: piano programs, and not named like a singer or another instrument
+    var pianos = parts.filter(function (p) { return !p.drum && p.prog < 8 && !OTHER.test(p.name); });
+    // In band arrangements a track with no instrument set defaults to piano; prefer tracks that really are piano.
+    var real = pianos.filter(function (p) { return p.progSet || /piano|klavier|keys|pno/i.test(p.name || ''); });
+    if (real.length && real.length < pianos.length && parts.some(function (p) { return p.progSet && !p.drum && p.prog >= 8; })) pianos = real;
+    if (!pianos.length) pianos = parts.filter(function (p) { return !p.drum && p.prog < 8; });
     if (!pianos.length) {
       // No piano: learn the busiest melodic part
       var mel = parts.filter(function (p) { return !p.drum; }).sort(function (a, b) { return b.notes.length - a.notes.length; });
-      parts.forEach(function (p) { p.role = 'B'; });
       if (mel[0]) mel[0].role = 'R';
       return;
     }
-    parts.forEach(function (p) { p.role = 'B'; });
-    // A track named like a piano wins; otherwise take the two busiest piano parts.
-    pianos.sort(function (a, b) { return b.notes.length - a.notes.length; });
-    var named = pianos.filter(function (p) { return /piano|klavier|keys|rh|lh|right|left|upper|lower|treble|bass/i.test(p.name); });
-    var pick = (named.length ? named : pianos).slice(0, 2);
-    if (pick.length === 2) {
-      pick.sort(function (a, b) { return b.avg - a.avg; });
-      pick[0].role = 'R'; pick[1].role = 'L';
-    } else pick[0].role = 'R';
+    if (pianos.length === 1) { pianos[0].role = 'R'; return; }
+    if (pianos.length === 2) {
+      pianos.sort(function (a, b) { return b.avg - a.avg; });
+      pianos[0].role = 'R'; pianos[1].role = 'L';
+      return;
+    }
+    // Several piano tracks (one per voice or staff): sort them into hands by staff name, else by pitch
+    pianos.forEach(function (p) {
+      var n = p.name || '';
+      p.role = UPPER.test(n) ? 'R' : LOWER.test(n) ? 'L' : (p.avg >= 60 ? 'R' : 'L');
+    });
+    if (!pianos.some(function (p) { return p.role === 'L'; }) || !pianos.some(function (p) { return p.role === 'R'; })) {
+      pianos.sort(function (a, b) { return b.avg - a.avg; });
+      pianos.forEach(function (p, i) { p.role = i < pianos.length / 2 ? 'R' : 'L'; });
+    }
   }
 
-  return { parse: parse, build: build, noteName: noteName, isBlack: isBlack };
+  // Does a song really have a piano part? (explicit piano program, or a track named piano/keys)
+  function pianoInfo(song) {
+    var mel = song.parts.filter(function (p) { return !p.drum && p.notes.length; });
+    var band = mel.some(function (p) { return p.progSet && p.prog >= 8; });
+    var pno = mel.filter(function (p) { return p.prog < 8 && (p.progSet || !band || /piano|klavier|keys|pno/i.test(p.name || '')) && !OTHER.test(p.name || ''); });
+    var n = pno.reduce(function (a, p) { return a + p.notes.length; }, 0);
+    var others = mel.filter(function (p) { return pno.indexOf(p) < 0; }).map(function (p) { return p.inst; });
+    var drums = song.parts.some(function (p) { return p.drum && p.notes.length; });
+    return { piano: n >= 30, notes: n, others: others.length + (drums ? 1 : 0), insts: others.filter(function (v, i, a) { return a.indexOf(v) === i; }).concat(drums ? ['drums'] : []) };
+  }
+
+  return { parse: parse, build: build, noteName: noteName, isBlack: isBlack, pianoInfo: pianoInfo };
 })();

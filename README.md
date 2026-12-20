@@ -10,6 +10,11 @@ notes fall onto an on-screen keyboard, right hand in coral, left hand in blue.
   Mutopia Project score that compiled cleanly with LilyPond 2.24 (solo piano, duets, songs and
   chamber music with piano). Search by title, composer, instrument or style; filter by level.
   Levels in the catalogue are estimated from notes per second and chord density.
+- **BitMidi search**: the same search box also queries [BitMidi](https://bitmidi.com)'s public API
+  (it allows cross-origin requests). Each hit is downloaded on the device and checked for a real piano
+  track (an explicit piano program, or a track named piano/keys); by default only files with a piano
+  part are shown, tagged "Piano solo" or "Piano + N other parts". Nothing from BitMidi is stored in
+  this repository; the files belong to their rights holders.
 - **Piano part extraction**: finds piano tracks (GM programs 0–7), splits them into right/left hand
   (by staff, or at middle C when one track holds both hands); everything else becomes backing.
   Open any `.mid` file from Files/iCloud and change track roles in Practice settings.

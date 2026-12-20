@@ -58,7 +58,7 @@
   function fetchSong(e) {
     if (cache[e.id]) return Promise.resolve(cache[e.id]);
     // Library songs ship as JSON wrappers around the MIDI bytes (base64), because the host serves no .mid files.
-    var p = e.data ? Promise.resolve(b64ToBuf(e.data)) : fetch('songs/' + e.file.replace(/\.midi?$/i, '.json')).then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (j) { return b64ToBuf(j.data); });
+    var p = e.data ? Promise.resolve(b64ToBuf(e.data)) : e.src ? fetch(e.src).then(function (r) { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }) : fetch('songs/' + e.file.replace(/\.midi?$/i, '.json')).then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (j) { return b64ToBuf(j.data); });
     return p.then(function (buf) { var s = Midi.build(Midi.parse(buf), e); cache[e.id] = s; return s; });
   }
   function b64ToBuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -99,10 +99,10 @@
       .sort(function (a, b) { return b[1] - a[1] || (a[0].level || 9) - (b[0].level || 9) || (a[0].title < b[0].title ? -1 : 1); }).map(function (r) { return r[0]; });
   }
   function levelOk(e) { return !/^[123]$/.test(filter) || String(e.level) === filter; }
-  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }), recent, CAT || []); }
+  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }), recent, CAT || [], BM ? BM.items : []); }
   function rememberRecent(e) {
-    if (e.cat !== 'catalog') return;
-    var keep = {}; Object.keys(e).forEach(function (k) { if (k[0] !== '_') keep[k] = e[k]; });
+    if (e.cat !== 'catalog' && e.cat !== 'bitmidi') return;
+    var keep = {}; Object.keys(e).forEach(function (k) { if (k[0] !== '_' && k !== 'state') keep[k] = e[k]; });
     recent = [keep].concat(recent.filter(function (r) { return r.id !== e.id; })).slice(0, 12);
     save('fb.recent', recent);
   }
@@ -113,7 +113,7 @@
     var q = query.trim();
     if (q || filter === 'catalog') return renderSearch(q);
     var list = allEntries().filter(function (e) {
-      if (e.cat === 'catalog') return false;
+      if (e.cat === 'catalog' || e.cat === 'bitmidi') return false;
       if (filter === 'all') return true;
       if (filter === 'carols') return e.cat === 'carols';
       if (filter === 'band') return e.band;
@@ -127,7 +127,7 @@
       ['My files', 'MIDI files you opened. They stay in this browser.', function (e) { return e.cat === 'mine'; }]
     ];
     var rec = filter === 'all' || /^[123]$/.test(filter) ? recent.filter(levelOk) : [];
-    var html = (rec.length ? section('Recently opened from the catalogue', '', rec) : '') + groups.map(function (g) {
+    var html = (rec.length ? section('Recently opened from search', '', rec) : '') + groups.map(function (g) {
       var items = list.filter(g[2]);
       if (!items.length && !(g[0] === 'My files' && filter === 'mine')) return '';
       if (!items.length) return '<section class="sec"><h2>' + g[0] + '</h2><p>' + g[1] + '</p><div class="empty">Open a .mid file from Files, iCloud Drive or your downloads. The app finds the piano part and splits it into hands.</div></section>';
@@ -156,8 +156,89 @@
     var html = (mine.length ? section('In your library', '', mine) : '') +
       (hits.length ? section('Mutopia catalogue', sub, hits.slice(0, shown), more) : mine.length ? '' :
         '<section class="sec"><h2>Mutopia catalogue</h2><p class="empty">No piece matches “' + esc(q) + '”' + (/^[123]$/.test(filter) ? ' at this level' : '') + '. Try a composer’s surname, a title word such as “sonatina” or “waltz”, or an instrument such as “violin”.</p></section>');
-    $('songs').innerHTML = html;
-    thumbs(mine.concat(hits.slice(0, shown)));
+    $('songs').innerHTML = html + (q ? bmSection() : '');
+    thumbs(mine.concat(hits.slice(0, shown), q ? bmVisible() : []));
+  }
+
+  // ----- BitMidi: a large free MIDI site with an open search API. Files are checked for a real piano part on the device. -----
+  var BITMIDI = 'https://bitmidi.com', BM = null, bmT;
+  function bmName(n) { return String(n || '').replace(/\.midi?$/i, '').replace(/[_]+/g, ' ').replace(/\s*-\s*/g, ' – ').replace(/\s+/g, ' ').trim(); }
+  function bmSearch(q) {
+    q = q.trim();
+    if (q.length < 2) { BM = null; return; }
+    if (BM && BM.q === q) return;
+    BM = { q: q, items: [], page: -1, pages: 1, total: 0, busy: false, err: '', all: false, queue: [], running: 0 };
+    bmMore();
+  }
+  function bmMore() {
+    var b = BM; if (!b || b.busy || b.page + 1 >= b.pages) return;
+    b.busy = true; b.err = ''; bmRender();
+    fetch(BITMIDI + '/api/midi/search?q=' + encodeURIComponent(b.q) + '&page=' + (b.page + 1) + '&pageSize=50').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+    }).then(function (j) {
+      if (BM !== b) return;
+      var res = (j && j.result) || {};
+      b.page++; b.pages = res.pageTotal || 0; b.total = res.total || 0; b.busy = false;
+      (res.results || []).forEach(function (r) {
+        if (!r.id || !r.downloadUrl) return;
+        var e = { id: 'bm' + r.id, title: bmName(r.name), composer: 'BitMidi', sub: '', cat: 'bitmidi', level: 0, src: BITMIDI + r.downloadUrl, url: BITMIDI + (r.url || ''), credit: 'Uploaded to BitMidi by its users', license: 'rights belong to the owners', state: 'wait' };
+        b.items.push(e); b.queue.push(e);
+      });
+      bmPump(); bmRender();
+    }).catch(function (err) {
+      if (BM !== b) return;
+      b.busy = false; b.err = navigator.onLine === false ? 'You are offline.' : 'BitMidi could not be reached (' + err.message + ').'; bmRender();
+    });
+  }
+  function bmPump() {
+    var b = BM;
+    while (b && b.running < 4 && b.queue.length) (function (e) {
+      b.running++;
+      fetchSong(e).then(function (s) {
+        var info = Midi.pianoInfo(s);
+        e.state = info.piano ? 'piano' : 'nopiano';
+        e.dur = s.duration; e.sig = s.sig;
+        e.with = info.piano ? (info.insts.length ? info.insts.slice(0, 3).map(function (x) { return x[0].toUpperCase() + x.slice(1); }).join(', ') + (info.insts.length > 3 ? '…' : '') : '') : '';
+        e.sub = info.piano ? (info.others ? 'Piano + ' + info.others + ' other part' + (info.others > 1 ? 's' : '') : 'Piano solo') : 'No piano part: you learn the melody';
+        e.level = estLevel(s);
+      }).catch(function () { e.state = 'bad'; delete cache[e.id]; }).then(function () {
+        b.running--; if (BM === b) { bmPump(); bmRender(); }
+      });
+    })(b.queue.shift());
+  }
+  function estLevel(s) {
+    var n = 0, on = {};
+    s.parts.forEach(function (p) { if (p.role === 'R' || p.role === 'L') p.notes.forEach(function (x) { n++; on[Math.round(x.start * 50)] = 1; }); });
+    var k = Object.keys(on).length; if (!k || !s.duration) return 0;
+    var sc = n / s.duration + (n / k - 1) * 1.5;
+    return sc < 6 ? 1 : sc < 9.5 ? 2 : 3;
+  }
+  function bmVisible() {
+    if (!BM) return [];
+    return BM.items.filter(function (e) { return (e.state === 'piano' || (BM.all && e.state === 'nopiano')) && levelOk(e); });
+  }
+  function bmSection() {
+    var b = BM, q = query.trim();
+    var head = '<section class="sec" id="bmSec"><h2>From BitMidi</h2><p>MIDI files uploaded by BitMidi users, including pop, film and game music. The app downloads each hit and keeps the ones with a real piano part. The files belong to their rights holders; use them for your own practice.</p>';
+    if (q.length < 2) return '';
+    if (!b || b.q !== q) return head + '<p class="empty">Searching BitMidi…</p></section>';
+    var vis = bmVisible(), done = b.items.filter(function (e) { return e.state !== 'wait'; }).length;
+    var withPiano = b.items.filter(function (e) { return e.state === 'piano'; }).length;
+    var checking = done < b.items.length;
+    var status = b.items.length ? 'Checked ' + done + ' of ' + b.items.length + (b.total > b.items.length ? ' (' + b.total + ' hits in all)' : '') + ' · ' + withPiano + ' with a piano part' + (checking ? '…' : '.') : '';
+    var body = vis.length ? '<div class="grid">' + vis.map(card).join('') + '</div>' :
+      b.err ? '' : !checking && !b.busy ? '<p class="empty">' + (b.items.length ? 'None of these files has a piano part' + (/^[123]$/.test(filter) ? ' at this level' : '') + '.' : 'BitMidi has no file matching “' + esc(q) + '”.') + '</p>' : '';
+    var more = '';
+    if (!b.err && !checking && !b.busy && b.page + 1 < b.pages) more += '<button class="more" data-bm="more">Search more files on BitMidi</button>';
+    if (b.items.some(function (e) { return e.state === 'nopiano'; })) more += '<button class="more" data-bm="all">' + (b.all ? 'Hide files without a piano part' : 'Also show files without a piano part') + '</button>';
+    return head + (status ? '<p class="bmst" aria-live="polite">' + status + '</p>' : '') + (b.err ? '<p class="empty">' + esc(b.err) + ' <button class="lnk" data-bm="retry">Try again</button></p>' : '') + body + (b.busy ? '<p class="bmst">Loading…</p>' : '') + '<div class="mrow">' + more + '</div></section>';
+  }
+  function bmRender() {
+    var sec = document.getElementById('bmSec'); if (!sec) return;
+    var y = window.scrollY, tmp = document.createElement('div'); tmp.innerHTML = bmSection();
+    if (!tmp.firstChild) return;
+    sec.replaceWith(tmp.firstChild); window.scrollTo(0, y);
+    thumbs(bmVisible());
   }
   // Thumbnails load the MIDI, so catalogue cards only draw once they scroll into view.
   var thumbIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
@@ -175,10 +256,10 @@
     });
   }
   function card(e) {
-    var lv = e.level ? '<span class="lv" title="' + LEVELS[e.level] + (e.cat === 'catalog' ? ' (estimated)' : '') + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= e.level ? 'on' : '') + '"></i>'; }).join('') + ' ' + LEVELS[e.level] + '</span>' : '';
+    var lv = e.level ? '<span class="lv" title="' + LEVELS[e.level] + (e.cat === 'catalog' || e.cat === 'bitmidi' ? ' (estimated)' : '') + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= e.level ? 'on' : '') + '"></i>'; }).join('') + ' ' + LEVELS[e.level] + '</span>' : '';
     var pr = progress[e.id], best = pr && pr.best != null ? '<span class="tag best">Best ' + pr.best + '%</span>' : '';
     return '<button class="card" data-id="' + esc(e.id) + '"><canvas class="roll" id="th-' + esc(e.id) + '" width="92" height="128"></canvas>' +
-      '<h3>' + esc(e.title) + '</h3><div class="by">' + esc(e.composer) + (e.cat === 'catalog' && e.sub ? ' · ' + esc(e.sub) : '') + '</div>' +
+      '<h3>' + esc(e.title) + '</h3><div class="by">' + esc(e.composer) + ((e.cat === 'catalog' || e.cat === 'bitmidi') && e.sub ? ' · ' + esc(e.sub) : '') + '</div>' +
       '<div class="tags">' + lv + '<span class="tag" id="du-' + esc(e.id) + '">' + (e.dur ? fmtTime(e.dur) + ' · ' + esc(e.sig) : '') + '</span>' + (e.band ? '<span class="tag band">Band</span>' : '') + (e.with ? '<span class="tag with">+ ' + esc(e.with) + '</span>' : '') + best + '</div>' +
       (e.cat === 'mine' ? '<span class="del" role="button" aria-label="Remove file" data-del="' + esc(e.id) + '">×</span>' : '') + '</button>';
   }
@@ -285,7 +366,7 @@
     $('iSub').textContent = [e.composer, e.sub].filter(Boolean).join(' · ');
     var nR = 0, nL = 0;
     s.parts.forEach(function (p) { if (p.role === 'R') nR += p.notes.length; if (p.role === 'L') nL += p.notes.length; });
-    var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' ? ' (estimated)' : '') : '', e.with ? 'Plays along: ' + e.with : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
+    var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' || e.cat === 'bitmidi' ? ' (estimated)' : '') : '', e.with ? 'Plays along: ' + e.with : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
     $('iFacts').innerHTML = facts.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('');
     var pr = progress[e.id] || {};
     $('iSteps').innerHTML = stepsFor().map(function (st, k) {
@@ -889,11 +970,21 @@
   $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; shown = 60; renderChips(); renderLib(); });
   var qT;
   $('q').addEventListener('focus', function () { loadCatalog().catch(function () { }); });
-  $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { query = $('q').value; shown = 60; renderLib(); }, 160); });
-  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } if (e.key === 'Escape') { $('q').value = ''; query = ''; renderLib(); } });
+  $('q').addEventListener('input', function () {
+    clearTimeout(qT); qT = setTimeout(function () { query = $('q').value; shown = 60; renderLib(); }, 160);
+    clearTimeout(bmT); bmT = setTimeout(function () { bmSearch($('q').value); bmRender(); }, 700);
+  });
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(bmT); query = $('q').value; bmSearch(query); renderLib(); $('q').blur(); } if (e.key === 'Escape') { $('q').value = ''; query = ''; renderLib(); } });
   $('q').addEventListener('search', function () { if (!$('q').value && query) { query = ''; renderLib(); } });
   $('songs').addEventListener('click', function (e) {
     if (e.target.closest('#moreBtn')) { shown += 60; renderLib(); return; }
+    var bmb = e.target.closest('[data-bm]');
+    if (bmb) {
+      if (bmb.dataset.bm === 'more') bmMore();
+      else if (bmb.dataset.bm === 'all') { BM.all = !BM.all; bmRender(); }
+      else if (bmb.dataset.bm === 'retry') { if (BM.page < 0) { var q0 = BM.q; BM = null; bmSearch(q0); } else bmMore(); bmRender(); }
+      return;
+    }
     var del = e.target.closest('[data-del]');
     if (del) { e.stopPropagation(); myFiles = myFiles.filter(function (f) { return f.id !== del.dataset.del; }); save('fb.files', myFiles); renderLib(); return; }
     var c = e.target.closest('.card'); if (!c) return;

@@ -54,6 +54,10 @@ a{color:#ffb4a6}
 .sbox input::placeholder{color:var(--mute)}
 .more{display:block;margin:18px auto 0;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
 .tag.with{background:#3a2a17;color:#f5c98f}
+.bmst{color:var(--mute);font-size:14px;margin:6px 0 12px}
+.mrow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.mrow .more{margin:18px 0 0}
+.lnk{background:none;border:0;color:var(--ink);text-decoration:underline;font:inherit;padding:0 4px;min-height:32px}
 main{max-width:1240px;margin:0 auto;padding:8px calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l))}
 .sec{margin-top:30px}
 .sec h2{font-size:30px;margin-bottom:4px}
@@ -188,6 +192,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
     <h3>Where the songs come from</h3>
     <p>Classical pieces are compiled from LilyPond scores by the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, a free library of public-domain music typeset by volunteers (CC0, CC BY-SA). Each piece keeps the score's two staves, so the right and left hands come out as separate parts. Search finds every Mutopia piece with a piano part, including duets and songs with piano accompaniment; for those, the other instruments play along while you learn the piano part.</p>
     <p>Carols and folk tunes come from the <a href="https://github.com/jukedeck/nottingham-dataset">Nottingham Music Database</a> (GPL-3.0): a melody track plus a chord track, which becomes your backing band or your left hand.</p>
+    <p>Search also asks <a href="https://bitmidi.com">BitMidi</a>, a free site where users share MIDI files, among them pop, film and game music. The app downloads each hit straight from BitMidi to your device and checks it for a piano part; nothing is copied into this app. Those files belong to their rights holders.</p>
     <p>Piano sound: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0). More free MIDI files to open: the Mutopia Project, piano-midi.de and the Open Goldberg Variations.</p>
   </footer>
 </div>
