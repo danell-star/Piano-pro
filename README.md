@@ -6,6 +6,10 @@ notes fall onto an on-screen keyboard, right hand in coral, left hand in blue.
 ## Features
 - **Library** of 23 free pieces: 14 classical piano works compiled from Mutopia Project LilyPond scores
   (CC0 / CC BY-SA), and 9 carols and folk tunes from the Nottingham Music Database (GPL-3.0).
+- **Search** across the built-in songs and a catalogue of 567 more pieces with a piano part: every
+  Mutopia Project score that compiled cleanly with LilyPond 2.24 (solo piano, duets, songs and
+  chamber music with piano). Search by title, composer, instrument or style; filter by level.
+  Levels in the catalogue are estimated from notes per second and chord density.
 - **Piano part extraction**: finds piano tracks (GM programs 0–7), splits them into right/left hand
   (by staff, or at middle C when one track holds both hands); everything else becomes backing.
   Open any `.mid` file from Files/iCloud and change track roles in Practice settings.
@@ -25,7 +29,9 @@ notes fall onto an on-screen keyboard, right hand in coral, left hand in blue.
 - `js/midi.js` – Standard MIDI File parser, tempo map, hand split, bars/beats
 - `js/audio.js` – Web Audio engine: sampled piano, synth backing voices, drums, metronome
 - `js/app.js` – library, player engine (clock, scheduling, wait/loop), renderer, touch keyboard
-- `songs/` – MIDI files and `library.json` catalogue
+- `songs/` – MIDI files and `library.json` (built-in songs)
+- `songs/catalog.json`, `songs/catalog/` – the searchable Mutopia catalogue (MIDI as base64 JSON)
+- `tools/build-catalog.js` – builds the catalogue from compiled Mutopia MIDI files and their metadata
 - `piano/` – piano samples (every third semitone, pitch-shifted in between)
 
 ## Run locally

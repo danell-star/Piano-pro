@@ -64,13 +64,56 @@
   function b64ToBuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   function bufToB64(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
 
-  var CHIPS = [['all', 'All songs'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced'], ['carols', 'Christmas carols'], ['band', 'With backing band'], ['mine', 'My files']];
+  var CHIPS = [['all', 'All songs'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced'], ['carols', 'Christmas carols'], ['band', 'With backing band'], ['catalog', 'Mutopia catalogue'], ['mine', 'My files']];
   function renderChips() {
-    $('chips').innerHTML = CHIPS.map(function (c) { return '<button class="chip" data-f="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + '</button>'; }).join('');
+    $('chips').innerHTML = CHIPS.map(function (c) { return '<button class="chip" data-f="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + (c[0] === 'catalog' && CAT ? ' <small>' + CAT.length + '</small>' : '') + '</button>'; }).join('');
   }
-  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; })); }
+  // ----- searchable catalogue: every Mutopia piece with a piano part, compiled to MIDI (songs/catalog.json) -----
+  var CAT = null, catP = null, query = '', shown = 60, recent = load('fb.recent', []);
+  function loadCatalog() {
+    if (!catP) catP = fetch('songs/catalog.json').then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (c) {
+      var have = {}; LIB.forEach(function (e) { if (e.url) have[e.url] = 1; });
+      c = c.filter(function (e) { return !have[e.url]; }); // pieces already in the built-in library
+      c.forEach(function (e) { e._t = norm(e.title + ' ' + (e.sub || '')); e._c = norm(e.composer); e._x = norm([e.style, e.with, e.key, e.year].join(' ')); });
+      CAT = c; renderChips(); return c;
+    });
+    return catP;
+  }
+  function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9#]+/g, ' ').trim(); }
+  function score(e, words) {
+    // Every word must match somewhere; title matches rank above composer, composer above the rest.
+    var t = e._t || (e._t = norm(e.title + ' ' + (e.sub || ''))), c = e._c || (e._c = norm(e.composer)), x = e._x || (e._x = norm([e.style, e.with, e.cat].join(' '))), sc = 0;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], re = new RegExp('(^| )' + w.replace(/[#]/g, '\\$&'));
+      if (re.test(t)) sc += 6; else if (t.indexOf(w) >= 0) sc += 3;
+      else if (re.test(c)) sc += 4; else if (c.indexOf(w) >= 0) sc += 2;
+      else if (x.indexOf(w) >= 0) sc += 1;
+      else return 0;
+    }
+    return sc;
+  }
+  function search(list, q) {
+    var words = norm(q).split(' ').filter(Boolean);
+    if (!words.length) return list.slice();
+    return list.map(function (e) { return [e, score(e, words)]; }).filter(function (r) { return r[1] > 0; })
+      .sort(function (a, b) { return b[1] - a[1] || (a[0].level || 9) - (b[0].level || 9) || (a[0].title < b[0].title ? -1 : 1); }).map(function (r) { return r[0]; });
+  }
+  function levelOk(e) { return !/^[123]$/.test(filter) || String(e.level) === filter; }
+  function allEntries() { return LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }), recent, CAT || []); }
+  function rememberRecent(e) {
+    if (e.cat !== 'catalog') return;
+    var keep = {}; Object.keys(e).forEach(function (k) { if (k[0] !== '_') keep[k] = e[k]; });
+    recent = [keep].concat(recent.filter(function (r) { return r.id !== e.id; })).slice(0, 12);
+    save('fb.recent', recent);
+  }
+  function section(title, sub, items, more) {
+    return '<section class="sec"><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '<div class="grid">' + items.map(card).join('') + '</div>' + (more || '') + '</section>';
+  }
   function renderLib() {
+    var q = query.trim();
+    if (q || filter === 'catalog') return renderSearch(q);
     var list = allEntries().filter(function (e) {
+      if (e.cat === 'catalog') return false;
       if (filter === 'all') return true;
       if (filter === 'carols') return e.cat === 'carols';
       if (filter === 'band') return e.band;
@@ -83,21 +126,60 @@
       ['Folk tunes', 'Reels and jigs with a chord backing and a drum groove.', function (e) { return e.cat === 'folk'; }],
       ['My files', 'MIDI files you opened. They stay in this browser.', function (e) { return e.cat === 'mine'; }]
     ];
-    var html = groups.map(function (g) {
+    var rec = filter === 'all' || /^[123]$/.test(filter) ? recent.filter(levelOk) : [];
+    var html = (rec.length ? section('Recently opened from the catalogue', '', rec) : '') + groups.map(function (g) {
       var items = list.filter(g[2]);
       if (!items.length && !(g[0] === 'My files' && filter === 'mine')) return '';
-      var body = items.length ? '<div class="grid">' + items.map(card).join('') + '</div>' : '<div class="empty">Open a .mid file from Files, iCloud Drive or your downloads. The app finds the piano part and splits it into hands.</div>';
-      return '<section class="sec"><h2>' + g[0] + '</h2><p>' + g[1] + '</p>' + body + '</section>';
+      if (!items.length) return '<section class="sec"><h2>' + g[0] + '</h2><p>' + g[1] + '</p><div class="empty">Open a .mid file from Files, iCloud Drive or your downloads. The app finds the piano part and splits it into hands.</div></section>';
+      return section(g[0], g[1], items);
     }).join('');
     $('songs').innerHTML = html;
-    list.forEach(function (e) { fetchSong(e).then(function (s) { thumb(e, s); }).catch(function () { }); });
+    thumbs(list.concat(rec));
+  }
+  function renderSearch(q) {
+    var own = LIB.concat(myFiles.map(function (f) { return { id: f.id, title: f.name, composer: 'Your MIDI file', level: 0, cat: 'mine', data: f.data, sub: '' }; }));
+    var mine = q ? search(own, q).filter(levelOk) : [];
+    var head = '';
+    if (!CAT) {
+      $('songs').innerHTML = (mine.length ? section('In your library', '', mine) : '') + '<section class="sec"><h2>Mutopia catalogue</h2><p class="empty">Loading the catalogue…</p></section>';
+      thumbs(mine);
+      loadCatalog().then(function () { if (query.trim() === q || (!q && filter === 'catalog')) renderLib(); }).catch(function () {
+        $('songs').innerHTML = (mine.length ? section('In your library', '', mine) : '') + '<p class="empty">The catalogue could not load. Check your connection and try again.</p>';
+      });
+      return;
+    }
+    var hits = search(CAT, q).filter(levelOk);
+    if (!q) hits.sort(function (a, b) { return (a.composer < b.composer ? -1 : a.composer > b.composer ? 1 : 0) || (a.title < b.title ? -1 : 1); });
+    var more = hits.length > shown ? '<button class="more" id="moreBtn">Show ' + Math.min(60, hits.length - shown) + ' more of ' + (hits.length - shown) + '</button>' : '';
+    var sub = (q ? hits.length + ' piece' + (hits.length === 1 ? '' : 's') + ' with a piano part match “' + esc(q) + '”. ' : CAT.length + ' free pieces with a piano part, from the Mutopia Project. ') +
+      'The app takes the piano part and splits it into hands. Levels are estimated from note speed and chords.';
+    var html = (mine.length ? section('In your library', '', mine) : '') +
+      (hits.length ? section('Mutopia catalogue', sub, hits.slice(0, shown), more) : mine.length ? '' :
+        '<section class="sec"><h2>Mutopia catalogue</h2><p class="empty">No piece matches “' + esc(q) + '”' + (/^[123]$/.test(filter) ? ' at this level' : '') + '. Try a composer’s surname, a title word such as “sonatina” or “waltz”, or an instrument such as “violin”.</p></section>');
+    $('songs').innerHTML = html;
+    thumbs(mine.concat(hits.slice(0, shown)));
+  }
+  // Thumbnails load the MIDI, so catalogue cards only draw once they scroll into view.
+  var thumbIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (x) {
+      if (!x.isIntersecting) return;
+      thumbIO.unobserve(x.target);
+      var e = x.target._e; fetchSong(e).then(function (s) { thumb(e, s); }).catch(function () { });
+    });
+  }, { rootMargin: '300px' }) : null;
+  function thumbs(list) {
+    list.forEach(function (e) {
+      var c = document.getElementById('th-' + e.id);
+      if (e.cat === 'catalog' && thumbIO && c) { c._e = e; thumbIO.observe(c); }
+      else fetchSong(e).then(function (s) { thumb(e, s); }).catch(function () { });
+    });
   }
   function card(e) {
-    var lv = e.level ? '<span class="lv" title="' + LEVELS[e.level] + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= e.level ? 'on' : '') + '"></i>'; }).join('') + ' ' + LEVELS[e.level] + '</span>' : '';
+    var lv = e.level ? '<span class="lv" title="' + LEVELS[e.level] + (e.cat === 'catalog' ? ' (estimated)' : '') + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= e.level ? 'on' : '') + '"></i>'; }).join('') + ' ' + LEVELS[e.level] + '</span>' : '';
     var pr = progress[e.id], best = pr && pr.best != null ? '<span class="tag best">Best ' + pr.best + '%</span>' : '';
     return '<button class="card" data-id="' + esc(e.id) + '"><canvas class="roll" id="th-' + esc(e.id) + '" width="92" height="128"></canvas>' +
-      '<h3>' + esc(e.title) + '</h3><div class="by">' + esc(e.composer) + '</div>' +
-      '<div class="tags">' + lv + '<span class="tag" id="du-' + esc(e.id) + '"></span>' + (e.band ? '<span class="tag band">Band</span>' : '') + best + '</div>' +
+      '<h3>' + esc(e.title) + '</h3><div class="by">' + esc(e.composer) + (e.cat === 'catalog' && e.sub ? ' · ' + esc(e.sub) : '') + '</div>' +
+      '<div class="tags">' + lv + '<span class="tag" id="du-' + esc(e.id) + '">' + (e.dur ? fmtTime(e.dur) + ' · ' + esc(e.sig) : '') + '</span>' + (e.band ? '<span class="tag band">Band</span>' : '') + (e.with ? '<span class="tag with">+ ' + esc(e.with) + '</span>' : '') + best + '</div>' +
       (e.cat === 'mine' ? '<span class="del" role="button" aria-label="Remove file" data-del="' + esc(e.id) + '">×</span>' : '') + '</button>';
   }
   function thumb(e, s) {
@@ -126,6 +208,7 @@
   function openSong(e, opts) {
     opts = opts || {};
     entry = e;
+    rememberRecent(e);
     $('lib').hidden = true; $('player').hidden = false;
     heroRun = false;
     startPianoLoad();
@@ -188,7 +271,7 @@
     var hasR = song && song.parts.some(function (p) { return p.role === 'R'; });
     return STEPS.map(function (s, i) {
       var c = Object.assign({}, s, { i: i });
-      if (i === 2 && entry && entry.cat !== 'classical' && entry.cat !== 'mine') c.d = 'Play the chords with your left hand while the melody plays.';
+      if (i === 2 && entry && (entry.cat === 'carols' || entry.cat === 'folk')) c.d = 'Play the chords with your left hand while the melody plays.';
       if ((i === 2 || i === 3) && !hasL) c.skip = true;
       if (i === 1 && !hasR) c.skip = true;
       if (i === 4 && !(hasL && hasR)) { c.set = Object.assign({}, s.set, { hands: hasL ? 'L' : 'R' }); c.d = 'In time, looping 4 bars. Each loop at 90% or better adds 5% speed.'; }
@@ -202,7 +285,7 @@
     $('iSub').textContent = [e.composer, e.sub].filter(Boolean).join(' · ');
     var nR = 0, nL = 0;
     s.parts.forEach(function (p) { if (p.role === 'R') nR += p.notes.length; if (p.role === 'L') nL += p.notes.length; });
-    var facts = [e.level ? LEVELS[e.level] : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
+    var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' ? ' (estimated)' : '') : '', e.with ? 'Plays along: ' + e.with : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
     $('iFacts').innerHTML = facts.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('');
     var pr = progress[e.id] || {};
     $('iSteps').innerHTML = stepsFor().map(function (st, k) {
@@ -803,8 +886,14 @@
   }
 
   // ---------- events ----------
-  $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; renderChips(); renderLib(); });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; shown = 60; renderChips(); renderLib(); });
+  var qT;
+  $('q').addEventListener('focus', function () { loadCatalog().catch(function () { }); });
+  $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { query = $('q').value; shown = 60; renderLib(); }, 160); });
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } if (e.key === 'Escape') { $('q').value = ''; query = ''; renderLib(); } });
+  $('q').addEventListener('search', function () { if (!$('q').value && query) { query = ''; renderLib(); } });
   $('songs').addEventListener('click', function (e) {
+    if (e.target.closest('#moreBtn')) { shown += 60; renderLib(); return; }
     var del = e.target.closest('[data-del]');
     if (del) { e.stopPropagation(); myFiles = myFiles.filter(function (f) { return f.id !== del.dataset.del; }); save('fb.files', myFiles); renderLib(); return; }
     var c = e.target.closest('.card'); if (!c) return;

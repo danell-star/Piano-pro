@@ -45,6 +45,15 @@ a{color:#ffb4a6}
 .filters .in{max-width:1240px;margin:0 auto;padding:10px calc(20px + var(--safe-r)) 10px calc(20px + var(--safe-l));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:600;color:var(--mute)}
 .chip[aria-pressed=true]{background:var(--ivory);color:#16130f;border-color:var(--ivory)}
+.chip small{font-weight:500;opacity:.7;margin-left:2px}
+.filters .sq{max-width:1240px;margin:0 auto;padding:10px calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l))}
+.sbox{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.sbox:focus-within{border-color:var(--focus)}
+.sbox svg{width:20px;height:20px;flex:none;color:var(--mute)}
+.sbox input{flex:1;min-width:0;height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;outline:none}
+.sbox input::placeholder{color:var(--mute)}
+.more{display:block;margin:18px auto 0;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.tag.with{background:#3a2a17;color:#f5c98f}
 main{max-width:1240px;margin:0 auto;padding:8px calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l))}
 .sec{margin-top:30px}
 .sec h2{font-size:30px;margin-bottom:4px}
@@ -170,11 +179,14 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
       <canvas id="heroCv" aria-label="Preview: notes falling onto a piano keyboard"></canvas>
     </div>
   </header>
-  <nav class="filters" aria-label="Filter songs"><div class="in" id="chips"></div></nav>
+  <nav class="filters" aria-label="Search and filter songs">
+    <div class="sq"><label class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Search songs with a piano part: title, composer, instrument" aria-label="Search songs" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label></div>
+    <div class="in" id="chips"></div>
+  </nav>
   <main id="songs"></main>
   <footer>
     <h3>Where the songs come from</h3>
-    <p>Classical pieces are compiled from LilyPond scores by the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, a free library of public-domain music typeset by volunteers (CC0, CC BY-SA). Each piece keeps the score's two staves, so the right and left hands come out as separate parts.</p>
+    <p>Classical pieces are compiled from LilyPond scores by the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, a free library of public-domain music typeset by volunteers (CC0, CC BY-SA). Each piece keeps the score's two staves, so the right and left hands come out as separate parts. Search finds every Mutopia piece with a piano part, including duets and songs with piano accompaniment; for those, the other instruments play along while you learn the piano part.</p>
     <p>Carols and folk tunes come from the <a href="https://github.com/jukedeck/nottingham-dataset">Nottingham Music Database</a> (GPL-3.0): a melody track plus a chord track, which becomes your backing band or your left hand.</p>
     <p>Piano sound: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm (CC BY 3.0). More free MIDI files to open: the Mutopia Project, piano-midi.de and the Open Goldberg Variations.</p>
   </footer>
