@@ -472,12 +472,13 @@
     Listen.start(Sound.ctx).then(function () {
       syncMic(); toast('Listening to your piano. Play the notes as they land.');
     }).catch(function (err) {
-      var blocked = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError' || err.message === 'nomedia');
-      var inFrame = window.self !== window.top;
-      var msg = inFrame && blocked !== null ? 'The microphone is blocked inside Claude\'s viewer. Open Fallboard from its own web address to use your real piano.'
-        : !blocked ? 'No microphone was found.' : inFrame
-        ? 'The microphone is blocked inside Claude\'s viewer. Open Fallboard from its own web address to use your real piano.'
-        : 'Microphone access was refused. Allow it for this site (on iPad and iPhone: Settings, Apps, Safari, Microphone) and try again.';
+      var name = (err && err.name) || 'Error', inFrame = window.self !== window.top, msg;
+      if (inFrame) msg = 'The microphone is blocked inside Claude\'s viewer. Open Fallboard from its own web address to use your real piano.';
+      else if (name === 'NotAllowedError' || name === 'SecurityError') msg = 'Microphone access was refused. On iPad and iPhone: Settings, Apps, Safari, Microphone, set to Ask or Allow, then reload the page and try again.';
+      else if (name === 'NoMediaDevices') msg = 'This browser gives no access to the microphone here. Open the page in Safari over https.';
+      else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = 'No microphone was found (' + name + ').';
+      else if (name === 'NotReadableError' || name === 'AbortError' || name === 'InvalidStateError') msg = 'The microphone is busy or could not start (' + name + '). End calls or apps that record, then try again.';
+      else msg = 'The microphone could not start: ' + name + (err && err.message ? ': ' + err.message : '') + '.';
       $('micNote').textContent = msg; toast(msg); syncMic();
     });
   }

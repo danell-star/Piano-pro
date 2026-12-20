@@ -9,19 +9,37 @@ var Listen = (function () {
   var lastOnset = -9, onsetUntil = -9, ref = null, recent = {}, streak = {};
   var level = 0, sens = 0.5;
 
+  function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { } }
   function start(c) {
-    ctx = c;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('nomedia'));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      var e0 = new Error('nomedia'); e0.name = 'NoMediaDevices'; return Promise.reject(e0);
+    }
+    // iOS: the audio session must allow recording before the microphone is asked for,
+    // otherwise Safari can refuse to start it while the app's sound is set to playback only.
+    session('play-and-record');
+    var raw = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+    return navigator.mediaDevices.getUserMedia(raw).catch(function (e) {
+      if (e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e;
+      return navigator.mediaDevices.getUserMedia({ audio: true }); // some devices reject the raw-audio options
+    }).then(function (s) {
       stream = s;
-      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { }
-      src = ctx.createMediaStreamSource(s);
+      if (c.state !== 'running') c.resume();
+      try { ctx = c; src = ctx.createMediaStreamSource(s); }
+      catch (e) {
+        // e.g. the microphone runs at another sample rate than the app's audio: analyse it in its own context
+        var AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC(); ctx.resume(); src = ctx.createMediaStreamSource(s);
+      }
       an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
       src.connect(an); // analysis only: never routed to the speakers
       binHz = ctx.sampleRate / an.fftSize;
       maxBin = Math.min(an.frequencyBinCount, Math.ceil(5500 / binHz));
       db = new Float32Array(an.frequencyBinCount); td = new Float32Array(an.fftSize);
-      hist = []; rmsHist = []; fluxHist = []; on = true;
+      hist = []; rmsHist = []; fluxHist = []; recent = {}; streak = {}; on = true;
+    }).catch(function (e) {
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null; session('playback');
+      throw e;
     });
   }
   function stop() {
