@@ -18,6 +18,10 @@ notes fall onto an on-screen keyboard, right hand in coral, left hand in blue.
 - **Piano part extraction**: finds piano tracks (GM programs 0–7), splits them into right/left hand
   (by staff, or at middle C when one track holds both hands); everything else becomes backing.
   Open any `.mid` file from Files/iCloud and change track roles in Practice settings.
+- **Learn the melody**: when a song has a separate tune (vocal, lead, trumpet, flute…), the song card
+  and Practice settings offer *Learn: Piano part / Melody*. Melody puts the tune in your right hand
+  with a piano sound, keeps the piano's left hand for you, and lets the piano's right hand and the
+  rest of the arrangement play along. The choice is remembered per song.
 - **Lesson plan** per song: Listen → Right hand → Left hand → Hands together → Up to tempo.
 - **Wait mode**: playback holds at each note until you press the right key(s); while paused, pressing
   the next notes steps through the piece.

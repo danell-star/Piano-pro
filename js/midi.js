@@ -67,7 +67,7 @@ var Midi = (function () {
     if (prog < 32) return 'guitar';
     if (prog < 40) return 'bass';
     if (prog < 56) return 'strings';
-    if (prog < 80) return 'lead';
+    if (prog < 88) return 'lead';   // brass, reeds, pipes and synth leads
     return 'strings';
   }
 
@@ -222,7 +222,7 @@ var Midi = (function () {
     return minor ? min[i] + ' minor' : maj[i] + ' major';
   }
 
-  var OTHER = /voice|vocal|voix|stimme|sing|sopr|alto|tenor|bariton|choir|chor|melod|lyric|violin|violon|viola|cello|flute|flöte|oboe|clarinet|horn|trumpet|guitar/i;
+  var OTHER = /voice|vocal|voix|chant|canto|stimme|sing|sopr|alto|tenor|bariton|choir|chor|melod|lyric|violin|violon|viola|cello|flute|flöte|oboe|clarinet|horn|trumpet|guitar/i;
   var UPPER = /^(up|upper|treble|right|rh|dessus|oben|primo.*up|piano.*up|pianoup|staffu|one)/i;
   var LOWER = /^(down|lower|bass|left|lh|unten|secondo.*down|piano.*down|pianodown|staffl|two)/i;
   function assignRoles(parts, meta) {
@@ -238,10 +238,16 @@ var Midi = (function () {
     if (real.length && real.length < pianos.length && parts.some(function (p) { return p.progSet && !p.drum && p.prog >= 8; })) pianos = real;
     if (!pianos.length) pianos = parts.filter(function (p) { return !p.drum && p.prog < 8; });
     if (!pianos.length) {
-      // No piano: learn the busiest melodic part
-      var mel = parts.filter(function (p) { return !p.drum; }).sort(function (a, b) { return b.notes.length - a.notes.length; });
-      if (mel[0]) mel[0].role = 'R';
-      return;
+      // No piano: learn the melody (or, failing that, the busiest melodic part)
+      // (a score whose keyboard staves just use another sound keeps its keyboard part)
+      var kb = parts.filter(function (p) { return !p.drum && (p.prog < 24 || UPPER.test(p.name || '') || LOWER.test(p.name || '') || /piano|clav|organ|orgue|orgel|harps|cemb|keys/i.test(p.name || '')); });
+      if (kb.length) pianos = kb.filter(function (p) { return !OTHER.test(p.name || ''); });
+      if (!pianos.length) {
+        var mc = melodyCandidates(parts)[0];
+        var mel = parts.filter(function (p) { return !p.drum; }).sort(function (a, b) { return b.notes.length - a.notes.length; });
+        if (mc) mc.part.role = 'R'; else if (mel[0]) mel[0].role = 'R';
+        return;
+      }
     }
     if (pianos.length === 1) { pianos[0].role = 'R'; return; }
     if (pianos.length === 2) {
@@ -260,6 +266,35 @@ var Midi = (function () {
     }
   }
 
+  // Which part carries the tune? Mostly one note at a time, in the upper register, through most of the piece,
+  // with a lead-like instrument or a name such as "melody", "vocal" or "lead".
+  function melodyCandidates(parts) {
+    var end = 0;
+    parts.forEach(function (p) { p.notes.forEach(function (n) { if (n.end > end) end = n.end; }); });
+    return parts.filter(function (p) { return !p.drum && p.notes.length >= 16; }).map(function (p) {
+      var ns = p.notes, on = {}, poly = 0, sum = 0;
+      ns.forEach(function (n) { var k = Math.round(n.start * 40); if (on[k]) poly++; on[k] = 1; sum += n.n; });
+      var mono = 1 - poly / ns.length, avg = sum / ns.length, nm = p.name || '', g = p.prog, sc = 0;
+      if (/melod|vocal|voice|voz|voix|lead|sing|lyric|tune|sopran|chant|stimme|solo|theme|tema/i.test(nm)) sc += 3;
+      if (/bass|drum|perc|pad|chord|accomp|rhythm|harmon|backing|comp$/i.test(nm)) sc -= 3;
+      if (g >= 32 && g < 40) sc -= 5;                 // bass
+      else if (g >= 52 && g < 55) sc += 2;            // voices
+      else if (g >= 56 && g < 88) sc += 2;            // brass, reeds, pipes, synth leads
+      else if (g === 40 || g === 41) sc += 1;         // violin, viola
+      else if (g >= 88 && g < 104) sc -= 2;           // pads, effects
+      else if (g >= 48 && g < 52) sc -= 0.5;          // string ensembles
+      else if (g < 8) sc -= 0.5;                      // piano (usually the accompaniment in band files)
+      sc += 3 * mono + Math.max(-2, Math.min(1.5, (avg - 60) / 12));
+      sc += 1.5 * (ns[ns.length - 1].end - ns[0].start) / (end || 1);
+      return { part: p, score: sc, mono: mono, avg: avg };
+    }).filter(function (c) { return c.mono >= 0.6 && c.avg >= 52; }).sort(function (a, b) { return b.score - a.score; });
+  }
+  // The melody part of a built song, if it is a different part from the piano's right hand.
+  function findMelody(song) {
+    var c = melodyCandidates(song.parts)[0];
+    return c ? c.part : null;
+  }
+
   // Does a song really have a piano part? (explicit piano program, or a track named piano/keys)
   function pianoInfo(song) {
     var mel = song.parts.filter(function (p) { return !p.drum && p.notes.length; });
@@ -271,5 +306,5 @@ var Midi = (function () {
     return { piano: n >= 30, notes: n, others: others.length + (drums ? 1 : 0), insts: others.filter(function (v, i, a) { return a.indexOf(v) === i; }).concat(drums ? ['drums'] : []) };
   }
 
-  return { parse: parse, build: build, noteName: noteName, isBlack: isBlack, pianoInfo: pianoInfo };
+  return { parse: parse, build: build, noteName: noteName, isBlack: isBlack, pianoInfo: pianoInfo, findMelody: findMelody };
 })();

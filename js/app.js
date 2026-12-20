@@ -26,6 +26,7 @@
   }, load('fb.s', {}));
   var progress = load('fb.p', {});
   var myFiles = load('fb.files', []);
+  var learnPref = load('fb.learn', {});
 
   // ---------- state ----------
   var LIB = [], cache = {}, entry = null, song = null, lay = null, step = null;
@@ -230,7 +231,7 @@
       b.err ? '' : !checking && !b.busy ? '<p class="empty">' + (b.items.length ? 'None of these files has a piano part' + (/^[123]$/.test(filter) ? ' at this level' : '') + '.' : 'BitMidi has no file matching “' + esc(q) + '”.') + '</p>' : '';
     var more = '';
     if (!b.err && !checking && !b.busy && b.page + 1 < b.pages) more += '<button class="more" data-bm="more">Search more files on BitMidi</button>';
-    if (b.items.some(function (e) { return e.state === 'nopiano'; })) more += '<button class="more" data-bm="all">' + (b.all ? 'Hide files without a piano part' : 'Also show files without a piano part') + '</button>';
+    if (b.items.some(function (e) { return e.state === 'nopiano'; })) more += '<button class="more" data-bm="all">' + (b.all ? 'Hide files without a piano part' : 'Also show files without a piano part (learn the melody)') + '</button>';
     return head + (status ? '<p class="bmst" aria-live="polite">' + status + '</p>' : '') + (b.err ? '<p class="empty">' + esc(b.err) + ' <button class="lnk" data-bm="retry">Try again</button></p>' : '') + body + (b.busy ? '<p class="bmst">Loading…</p>' : '') + '<div class="mrow">' + more + '</div></section>';
   }
   function bmRender() {
@@ -301,6 +302,8 @@
         S.band = !!e.band;
         S.loop = false; S.loopA = 0; S.loopB = 0;
       }
+      setupMelody(s);
+      if (s.melody) setLearn(learnPref[e.id] === 'melody' ? 'melody' : 'piano', true);
       W = 0; computeRange();
       P.playing = false; P.holding = false;
       P.t = firstNoteTime() > 1.5 ? Math.max(0, barStartBefore(firstNoteTime() - 0.05)) : 0;
@@ -308,6 +311,7 @@
       P.schedT = P.t - 1e-6;
       rebuild();
       renderTracks();
+      syncLearn();
       syncUI();
       resize();
       if (!opts.keep) showIntro();
@@ -353,6 +357,11 @@
     return STEPS.map(function (s, i) {
       var c = Object.assign({}, s, { i: i });
       if (i === 2 && entry && (entry.cat === 'carols' || entry.cat === 'folk')) c.d = 'Play the chords with your left hand while the melody plays.';
+      if (learnMode() === 'melody') {
+        if (i === 1) { c.n = 'Melody'; c.d = 'Wait mode at 60%: play the tune with your right hand while the band holds for you.'; }
+        if (i === 2) c.d = 'The piano’s left hand, with the melody playing along.';
+        if (i === 3) c.n = 'Melody and left hand';
+      }
       if ((i === 2 || i === 3) && !hasL) c.skip = true;
       if (i === 1 && !hasR) c.skip = true;
       if (i === 4 && !(hasL && hasR)) { c.set = Object.assign({}, s.set, { hands: hasL ? 'L' : 'R' }); c.d = 'In time, looping 4 bars. Each loop at 90% or better adds 5% speed.'; }
@@ -368,6 +377,10 @@
     s.parts.forEach(function (p) { if (p.role === 'R') nR += p.notes.length; if (p.role === 'L') nL += p.notes.length; });
     var facts = [e.level ? LEVELS[e.level] + (e.cat === 'catalog' || e.cat === 'bitmidi' ? ' (estimated)' : '') : '', e.with ? 'Plays along: ' + e.with : '', e.key || s.key, s.sig + ' time', fmtTime(s.duration), (s.bars.length - 1) + ' bars', nR ? nR + ' right-hand notes' : '', nL ? nL + ' left-hand notes' : ''].filter(Boolean);
     $('iFacts').innerHTML = facts.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('');
+    var mode = learnMode();
+    $('iLearn').hidden = !song.melody;
+    if (song.melody) $('iLearn').innerHTML = '<span class="lbl">Learn</span><div class="seg two" role="group" aria-label="What you learn"><button data-l="piano" aria-pressed="' + (mode === 'piano') + '">Piano part</button><button data-l="melody" aria-pressed="' + (mode === 'melody') + '">' + (melodyLabel() ? 'Melody (' + esc(melodyLabel()) + ')' : 'Melody') + '</button></div>' +
+      '<p class="hint">' + (mode === 'melody' ? 'You play the melody' + (melodyLabel() ? ' (' + esc(melodyLabel()) + ')' : '') + ' on the piano; the rest of the arrangement plays along.' : 'Want the tune instead? Choose Melody to play it on the piano.') + '</p>';
     var pr = progress[e.id] || {};
     $('iSteps').innerHTML = stepsFor().map(function (st, k) {
       var sc = pr['s' + st.i];
@@ -958,6 +971,41 @@
   }
   function barNum(t) { var i = lower(song.bars, t - 1e-4); return song.bars[i] ? song.bars[i].n : 0; }
 
+  // ----- learn the melody instead of the piano part -----
+  // song.melody: a non-piano part that carries the tune; song.orig: the roles the parser chose.
+  function setupMelody(s) {
+    if (!s.orig) s.orig = s.parts.map(function (p) { return p.role; });
+    if (s.melody === undefined) {
+      var m = Midi.findMelody(s);
+      s.melody = m && s.orig[m.id] === 'B' ? m : null;
+    }
+  }
+  function learnMode() { return song && song.melody && song.parts[song.melody.id].role === 'R' && song.orig[song.melody.id] !== 'R' ? 'melody' : 'piano'; }
+  function setLearn(mode, quiet) {
+    if (!song || !song.melody) return;
+    var m = song.melody.id;
+    song.parts.forEach(function (p, i) {
+      var o = song.orig[i];
+      p.role = mode === 'melody' ? (i === m ? 'R' : o === 'R' ? 'B' : o) : o;
+    });
+    // the piano's right hand becomes backing with a piano sound; the melody's own sound is replaced by your piano
+    learnPref[entry.id] = mode; if (mode === 'piano') delete learnPref[entry.id]; save('fb.learn', learnPref);
+    if (!quiet) { rebuild(); renderTracks(); syncLearn(); if (!$('intro').hidden) showIntro(); }
+  }
+  function melodyLabel() {
+    var p = song.melody; if (!p) return '';
+    var n = (p.name || '').replace(/^[:\s]+/, '').trim();
+    if (/melod|tune|theme|tema/i.test(n)) return '';
+    return n && !/^part \d+$/i.test(n) ? n : p.inst;
+  }
+  function syncLearn() {
+    var show = !!(song && song.melody), mode = learnMode();
+    $('learnBox').hidden = !show;
+    if (!show) return;
+    $('learnMel').textContent = melodyLabel() ? 'Melody (' + melodyLabel() + ')' : 'Melody';
+    Array.prototype.forEach.call($('learnSeg').children, function (b) { b.setAttribute('aria-pressed', b.dataset.l === mode); });
+  }
+
   function renderTracks() {
     var opts = [['R', 'Right hand'], ['L', 'Left hand'], ['B', 'Backing'], ['M', 'Mute']];
     $('tracks').innerHTML = song.parts.map(function (p) {
@@ -1025,9 +1073,12 @@
   $('loop').addEventListener('change', function (e) { toggleLoop(e.target.checked); });
   $('tracks').addEventListener('change', function (e) {
     var sel = e.target.closest('select'); if (!sel) return;
-    song.parts[+sel.dataset.part].role = sel.value; rebuild();
+    song.parts[+sel.dataset.part].role = sel.value; rebuild(); syncLearn();
   });
+  $('learnSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setLearn(b.dataset.l); });
   $('intro').addEventListener('click', function (e) {
+    var lb = e.target.closest('[data-l]');
+    if (lb) { setLearn(lb.dataset.l); return; }
     var b = e.target.closest('[data-step]');
     if (b) applyStep(+b.dataset.step);
     else if (e.target === $('intro')) $('intro').hidden = true;
@@ -1154,7 +1205,7 @@
       .then(function () { el.hidden = true; applyVolumes(); });
   }
 
-  window.__fallboard = { range: function () { return [P.lo, P.hi]; }, progress: function () { return { gi: P.gi, hit: P.stats.hit, wrong: P.stats.wrong, t: P.t }; }, events: function () { var c = {}; P.events.forEach(function (e) { var k = e.k + (e.inst || e.d || ''); c[k] = (c[k] || 0) + 1; }); return c; } }; // read-only, for testing
+  window.__fallboard = { range: function () { return [P.lo, P.hi]; }, progress: function () { return { gi: P.gi, hit: P.stats.hit, wrong: P.stats.wrong, t: P.t }; }, events: function () { var c = {}; P.events.forEach(function (e) { var k = e.k + (e.inst || e.d || '') + (e.bus ? '@' + e.bus : ''); c[k] = (c[k] || 0) + 1; }); return c; } }; // read-only, for testing
 
   // hot reload state
   var hot = window.claude && window.claude.hot;

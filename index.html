@@ -144,6 +144,11 @@ footer p{margin:0 0 10px;max-width:80ch}
 .seg button{min-height:44px;border:0;background:transparent;font-weight:600;font-size:14px;padding:0 4px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ivory);color:#16130f}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.two button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}
+.learn{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;margin:14px 0 16px}
+.learn .lbl{font-weight:700;font-size:15px}
+.learn .hint{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
 .opt label{flex:1}
 .opt small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
@@ -230,6 +235,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
         <h2 id="iTitle"></h2>
         <p class="sub" id="iSub"></p>
         <div class="facts" id="iFacts"></div>
+        <div class="learn" id="iLearn" hidden></div>
         <h3 style="font-family:Figtree,sans-serif;font-size:15px;font-weight:700">Lesson plan</h3>
         <ol class="steps" id="iSteps"></ol>
         <p class="credit" id="iCredit"></p>
@@ -252,6 +258,10 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 
     <aside id="sheet" aria-label="Practice settings">
       <header><h2>Practice</h2><button class="ib" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <div id="learnBox" hidden>
+        <h3>Learn</h3>
+        <div class="seg two" id="learnSeg" role="group" aria-label="What you learn"><button data-l="piano">Piano part</button><button data-l="melody" id="learnMel">Melody</button></div>
+      </div>
       <h3>You play</h3>
       <div class="seg" id="handsSeg">
         <button data-h="R">Right</button><button data-h="L">Left</button><button data-h="B">Both</button><button data-h="N">Listen</button>
